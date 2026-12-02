@@ -24,5 +24,10 @@ app.use('/api/ventas', verificarToken, ventaRoutes);
 app.post('/api/admin/empleados', verificarToken, soloAdmin, authController.registrarTrabajador);
 app.post('/api/admin/productos', verificarToken, soloAdmin, productoController.crearProducto);
 
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`Servidor API corriendo en puerto ${PORT}`));
+// En local y Docker escucha en un puerto; en Vercel se exporta la app como función.
+if (require.main === module) {
+  const PORT = process.env.PORT || 4000;
+  app.listen(PORT, () => console.log(`Servidor API corriendo en puerto ${PORT}`));
+}
+
+module.exports = app;

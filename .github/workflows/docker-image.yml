@@ -13,7 +13,7 @@ jobs:
     - uses: actions/checkout@v3
 
     - name: Build the API Docker image
-      run: docker build ./api --file ./api/Dockerfile --tag delicias-api:latest
+      run: docker build . --file ./Dockerfile.api --tag delicias-api:latest
 
     - name: Build the Client Docker image
       run: docker build ./client --file ./client/Dockerfile --tag delicias-client:latest

@@ -14,8 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Instalar dependencias y revisar sintaxis
-        working-directory: api
+      - name: Instalar y revisar sintaxis
         run: |
           npm install
-          for f in $(find src -name '*.js'); do node --check "$f"; done
+          for f in $(find backend api -name '*.js'); do node --check "$f"; done

@@ -1,2 +1,2 @@
-// URL de la API. En local apunta a localhost; en Netlify se genera en el build desde la variable API_URL.
-window.API_URL = 'http://localhost:4000';
+// URL de la API: en local (localhost) apunta al puerto 4000; en Vercel la API está en el mismo dominio (/api/...).
+window.API_URL = (['localhost', '127.0.0.1'].includes(location.hostname)) ? 'http://localhost:4000' : '';

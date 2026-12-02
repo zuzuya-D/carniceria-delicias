@@ -22,7 +22,7 @@ services:
   # 2. Servidor Backend (API REST Node.js)
   api:
     build:
-      context: ./api
+      context: .
       dockerfile: Dockerfile
     container_name: delicias_api
     restart: always
