@@ -1,0 +1,10 @@
+# Netlify: frontend estático. Conecta el repo en https://app.netlify.com > Add new site > Import from Git
+[build]
+  publish = "client/public"
+  # Genera config.js con la URL de la API definida en la variable de entorno API_URL
+  command = "echo \"window.API_URL='${API_URL}';\" > client/public/config.js"
+
+[[redirects]]
+  from = "/"
+  to = "/login.html"
+  status = 302

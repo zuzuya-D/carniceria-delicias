@@ -8,7 +8,9 @@ const ventaRoutes = require('./routes/ventaRoutes');
 const { verificarToken, soloAdmin } = require('./middlewares/authMiddleware');
 
 const app = express();
-app.use(cors());
+// CORS_ORIGIN: URL(s) del frontend separadas por coma. Sin definir, permite cualquier origen (solo desarrollo).
+const origenes = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()) : true;
+app.use(cors({ origin: origenes }));
 app.use(express.json());
 
 // Rutas Públicas

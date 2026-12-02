@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Login - Carnicería Delicias</title>
-  <link rel="stylesheet" href="../src/login.css">
+  <link rel="stylesheet" href="assets/login.css">
 </head>
 <body>
   <div class="container" style="max-width: 400px; margin-top: 50px;">
@@ -20,6 +20,7 @@
     <div id="mensaje-login"></div>
   </div>
 
+  <script src="config.js"></script>
   <script>
     document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -27,7 +28,7 @@
       const password = document.getElementById('login-password').value;
 
       try {
-        const res = await fetch('http://localhost:4000/api/auth/login', {
+        const res = await fetch(`${window.API_URL}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ usuario, password })

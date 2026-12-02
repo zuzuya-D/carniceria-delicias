@@ -4,7 +4,7 @@ const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
 // Verificar si el usuario es administrador
 if (!token || usuario.rol !== 'administrador') {
   alert("Acceso denegado. Debe iniciar sesión como Administrador.");
-  window.location.href = 'index.html';
+  window.location.href = 'login.html';
 }
 
 // 1. Registrar Empleado
@@ -19,7 +19,7 @@ document.getElementById('form-empleado').addEventListener('submit', async (e) =>
     rol: document.getElementById('emp-rol').value
   };
 
-  const res = await fetch('http://localhost:4000/api/admin/empleados', {
+  const res = await fetch(`${window.API_URL}/api/admin/empleados`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -42,7 +42,7 @@ document.getElementById('form-producto').addEventListener('submit', async (e) =>
     precio_mayor_kg: parseFloat(document.getElementById('prod-precio-mayor').value)
   };
 
-  const res = await fetch('http://localhost:4000/api/admin/productos', {
+  const res = await fetch(`${window.API_URL}/api/admin/productos`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -58,5 +58,5 @@ document.getElementById('form-producto').addEventListener('submit', async (e) =>
 // Cerrar sesión
 document.getElementById('btn-logout').addEventListener('click', () => {
   localStorage.clear();
-  window.location.href = 'index.html';
+  window.location.href = 'login.html';
 });

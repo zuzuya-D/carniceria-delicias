@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const JWT_SECRET = require('../config/jwt');
 
 // Verificar si el usuario está autenticado
 exports.verificarToken = (req, res, next) => {
@@ -10,7 +11,7 @@ exports.verificarToken = (req, res, next) => {
   }
 
   try {
-    const usuarioVerificado = jwt.verify(token, process.env.JWT_SECRET || 'secreto_delicias_andahuaylas');
+    const usuarioVerificado = jwt.verify(token, JWT_SECRET);
     req.usuario = usuarioVerificado;
     next();
   } catch (error) {

@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const JWT_SECRET = require('../config/jwt');
 
 // Login de Usuario
 exports.login = async (req, res) => {
@@ -20,7 +21,7 @@ exports.login = async (req, res) => {
 
     const token = jwt.sign(
       { id: trabajador.id_trabajador, rol: trabajador.rol, nombres: trabajador.nombres },
-      process.env.JWT_SECRET || 'secreto_delicias_andahuaylas',
+      JWT_SECRET,
       { expiresIn: '8h' }
     );
 

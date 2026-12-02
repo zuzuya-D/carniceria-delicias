@@ -5,7 +5,8 @@ exports.registrarVenta = async (req, res) => {
   try {
     await client.query('BEGIN');
     
-    const { id_local, id_trabajador, medio_pago, tipo_entrega, tipo_venta, detalles } = req.body;
+    const id_trabajador = req.usuario.id; // viene del token
+    const { id_local, medio_pago, tipo_entrega, tipo_venta, detalles } = req.body;
 
     let total_pagado = detalles.reduce((acc, item) => acc + (item.cantidad_kg * item.precio_unitario_kg), 0);
 

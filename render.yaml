@@ -1,0 +1,22 @@
+# Render: Blueprint de la API. Conecta el repo en https://dashboard.render.com > New > Blueprint
+services:
+  - type: web
+    name: delicias-api
+    runtime: node
+    rootDir: api
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true            # se redespliega con cada push a main
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 20
+      - key: JWT_SECRET
+        generateValue: true     # Render genera un secreto aleatorio
+      - key: DATABASE_URL
+        sync: false             # pégala en el panel (Session pooler de Supabase)
+      - key: CORS_ORIGIN
+        sync: false             # URL de tu sitio en Netlify, ej: https://delicias.netlify.app
