@@ -5,7 +5,7 @@ INSERT INTO local (nombre_local, direccion) VALUES
 
 -- Insertar Administrador por defecto (password: admin123)
 INSERT INTO trabajador (id_local, nombres, telefono, usuario, password_hash, rol) VALUES
-(1, 'Administrador General', '987654321', 'admin', '$2b$10$w0fI9vKxRkU3Z2K7hH4dEO3C.qWpA9S8yZ.3nK1e9A1e9A1e9A1e9', 'administrador');
+(1, 'Administrador General', '987654321', 'admin', '$2b$10$2qN49f6bJSJTYGcla.gytut/E.ktt9OLly.Qx59WDtqODVjWJiv2i', 'administrador');
 
 -- Insertar Productos
 INSERT INTO producto (nombre_corte, categoria, precio_mayor_kg, precio_menor_kg) VALUES

@@ -1,7 +1,12 @@
 const { Pool } = require('pg');
 
+const connectionString = process.env.DATABASE_URL || 'postgres://postgres:postgres@db:5432/delicias_db';
+// Supabase exige SSL; la base local de Docker no.
+const usaSupabase = /supabase\.(co|com)/.test(connectionString);
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://postgres:postgres@db:5432/delicias_db'
+  connectionString,
+  ssl: usaSupabase ? { rejectUnauthorized: false } : false
 });
 
 module.exports = {
