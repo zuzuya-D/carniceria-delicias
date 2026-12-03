@@ -27,3 +27,18 @@ Abrir `client/public/login.html` con Live Server (en localhost la web usa la API
 Con Docker: `docker compose up api client` (usa la base de Supabase) o `docker compose --profile local up` (con PostgreSQL local).
 
 > Nunca subas `.env` al repositorio.
+
+
+## Cargar los datos del Excel en Supabase
+
+El Libro Maestro (`excelFinalCarneceria.xlsx`) no se sube a GitHub. Se carga desde tu PC:
+
+```powershell
+git pull
+npm install
+$env:DATABASE_URL="postgresql://postgres.fdonwndodmcqfjyozusc:TU_CONTRASEÑA@aws-0-REGION.pooler.supabase.com:5432/postgres"
+node database/cargar_excel.js "C:\Users\HP\Desktop\a5to\sisInformacion\excelFinalCarneceria.xlsx"
+```
+
+Usa `--dry` para solo leer el Excel. La carga es transaccional (si algo falla, no queda nada a medias),
+reemplaza los datos de negocio y conserva los locales y el usuario `admin`.
