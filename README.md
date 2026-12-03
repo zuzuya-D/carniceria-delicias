@@ -70,6 +70,11 @@ Para volver a los datos iniciales, borra el almacenamiento del sitio en el naveg
 bruto, exportar CSV), Usuarios y Permisos, Configuración (venta online, delivery, Yape, efectivo, tiempo
 máximo de preparación; se aplican al carrito de inmediato).
 
+**Acceso a los paneles:** `src/middleware.ts` bloquea `/admin` y `/operario` en el servidor. Sin sesión de
+personal te lleva a `/login` (con opción de iniciar sesión o registrarte) y, si el rol no tiene permiso, a su
+panel de inicio. La sesión del personal caduca a las 12 horas. En modo demostración el rol va en una cookie
+que escribe el navegador; con el backend debe ser un JWT en cookie `httpOnly` verificado en el middleware.
+
 **Panel operativo (`/operario`, vendedor y operario)**: cola de pedidos del propio local (marca los que
 superan el tiempo máximo), venta rápida que descuenta stock (solo roles con permiso de Ventas) y alertas
 de stock crítico (< 15 kg).

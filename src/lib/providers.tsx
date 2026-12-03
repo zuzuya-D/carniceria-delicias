@@ -1,9 +1,9 @@
 'use client';
-import { createContext, useCallback, useContext, useMemo } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { hashClave } from './crypto';
 import { CLAVE_DEMO, HASH_DEMO, productos } from './data';
 import { useClientes, useTrabajadores } from './hooks';
-import { RUTA_INICIO } from './permissions';
+import { COOKIE_ROL, RUTA_INICIO } from './permissions';
 import { usePersisted } from './storage';
 import type { Cliente, Producto, Trabajador } from './types';
 import { soloDigitos, validarClave, validarCorreo, validarDni, validarRuc, validarTelefono } from './validacion';
@@ -26,6 +26,13 @@ interface AuthCtx {
 const Auth = createContext<AuthCtx | null>(null);
 export const useAuth = () => { const c = useContext(Auth); if (!c) throw new Error('Falta <Providers>'); return c; };
 
+/** Escribe o borra la cookie del rol (12 h). */
+function fijarCookieRol(rol: Trabajador['rol'] | null) {
+  document.cookie = rol
+    ? `${COOKIE_ROL}=${rol}; path=/; max-age=43200; SameSite=Lax`
+    : `${COOKIE_ROL}=; path=/; max-age=0; SameSite=Lax`;
+}
+
 /** Quita el password_hash antes de guardar la sesión. */
 function sinHash<T extends { password_hash: string }>(x: T): Omit<T, 'password_hash'> {
   const { password_hash: _omitido, ...resto } = x; // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -38,6 +45,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [trabajadores] = useTrabajadores();
   const [carrito, setCarrito] = usePersisted<LineaCarrito[]>('delicias.carrito', []);
 
+  // La sesión del personal vive mientras exista la cookie (12 h, la lee src/middleware.ts).
+  // Si caducó o se borró, se cierra la sesión guardada: hay que volver a iniciar sesión.
+  useEffect(() => {
+    if (!listo) return;
+    if (sesion?.tipo === 'trabajador') {
+      if (!document.cookie.split('; ').some((c) => c.startsWith(`${COOKIE_ROL}=`))) setSesion(null);
+    } else fijarCookieRol(null);
+  }, [sesion, listo, setSesion]);
+
   const entrar = useCallback(async (id: string, clave: string): Promise<Resultado> => {
     const ident = id.trim().toLowerCase();
     if (!ident || !clave) return { error: 'Ingresa tu correo, DNI/RUC o usuario, y tu contraseña.' };
@@ -46,11 +62,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (t) {
       const ok = hash === t.password_hash || (t.password_hash === HASH_DEMO && clave === CLAVE_DEMO);
       if (!ok) return { error: 'Usuario o contraseña incorrectos.' };
+      fijarCookieRol(t.rol); // antes de navegar al panel
       setSesion({ tipo: 'trabajador', trabajador: sinHash(t) });
       return { ruta: RUTA_INICIO[t.rol] };
     }
     const c = clientes.find((x) => x.correo.toLowerCase() === ident || x.documento === soloDigitos(ident));
     if (!c || c.password_hash !== hash) return { error: 'Correo/documento o contraseña incorrectos. Si no tienes cuenta, regístrate.' };
+    fijarCookieRol(null);
     setSesion({ tipo: 'cliente', cliente: sinHash(c) });
     return { ruta: '/' };
   }, [clientes, trabajadores, setSesion]);
@@ -73,11 +91,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     };
     const password_hash = await hashClave(d.clave);
     setClientes((p) => [...p, { ...cliente, password_hash }]);
+    fijarCookieRol(null);
     setSesion({ tipo: 'cliente', cliente });
     return { ruta: '/' };
   }, [clientes, setClientes, setSesion]);
 
-  const salir = useCallback(() => setSesion(null), [setSesion]);
+  const salir = useCallback(() => { fijarCookieRol(null); setSesion(null); }, [setSesion]);
   const auth = useMemo(() => ({ sesion, listo, entrar, registrar, salir }), [sesion, listo, entrar, registrar, salir]);
 
   const cart = useMemo<CartCtx>(() => ({
