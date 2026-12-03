@@ -6,15 +6,20 @@
   <link rel="stylesheet" href="assets/login.css">
 </head>
 <body>
-  <div class="container" style="max-width: 400px; margin-top: 50px;">
-    <h2>Iniciar Sesión</h2>
+  <div class="login-card">
+    <div class="login-header">
+      <h1>Carnicería Delicias</h1>
+      <p>Inicia sesión para continuar</p>
+    </div>
     <form id="form-login">
-      <label>Usuario:</label>
-      <input type="text" id="login-usuario" placeholder="Ej: admin" required>
-      
-      <label>Contraseña:</label>
-      <input type="password" id="login-password" placeholder="••••••••" required>
-      
+      <div class="form-group">
+        <label for="login-usuario">Usuario</label>
+        <input type="text" id="login-usuario" placeholder="Ej: admin" required>
+      </div>
+      <div class="form-group">
+        <label for="login-password">Contraseña</label>
+        <input type="password" id="login-password" placeholder="••••••••" required>
+      </div>
       <button type="submit">Ingresar al Sistema</button>
     </form>
     <div id="mensaje-login"></div>
