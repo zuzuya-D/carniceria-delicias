@@ -7,6 +7,7 @@ import { useTrabajadores } from '@/lib/hooks';
 import { MODULOS, PERMISOS, type Modulo } from '@/lib/permissions';
 import type { Rol } from '@/lib/types';
 import { soloDigitos, validarClave, validarTelefono } from '@/lib/validacion';
+import { Icono } from '@/components/Icono';
 
 const ROLES: Rol[] = ['administrador', 'vendedor', 'operario'];
 const NOMBRE_MODULO: Record<Modulo, string> = { panel: 'Panel de control', ventas: 'Ventas', pedidos: 'Pedidos', inventario: 'Inventario', productos: 'Productos y precios', compras: 'Compras', reportes: 'Reportes', usuarios: 'Usuarios y permisos', configuracion: 'Configuración' };
@@ -63,7 +64,7 @@ export default function Usuarios() {
             <table className="w-full text-sm"><caption className="sr-only">Módulos permitidos por rol</caption>
               <thead><tr><th scope="col" className="dk-th">Módulo</th>{ROLES.map((r) => <th key={r} scope="col" className="dk-th text-center capitalize" title={r}>{r.slice(0, 5)}.</th>)}</tr></thead>
               <tbody className="divide-y divide-ink-line">{MODULOS.map((m) => (<tr key={m}><th scope="row" className="dk-td text-left font-normal">{NOMBRE_MODULO[m]}</th>{ROLES.map((r) => (
-                <td key={r} className="dk-td text-center">{PERMISOS[r].includes(m) ? <><span aria-hidden>✅</span><span className="sr-only">Permitido</span></> : <><span aria-hidden>—</span><span className="sr-only">Sin acceso</span></>}</td>))}</tr>))}</tbody></table>
+                <td key={r} className="dk-td text-center">{PERMISOS[r].includes(m) ? <><Icono nombre="check" className="mx-auto h-5 w-5 text-emerald-400" /><span className="sr-only">Permitido</span></> : <><span aria-hidden>—</span><span className="sr-only">Sin acceso</span></>}</td>))}</tr>))}</tbody></table>
             <p className="mt-2 text-xs text-neutral-400">Vendedor y operario usan además el Panel Operativo (/operario). La venta rápida requiere el permiso de Ventas.</p></section>
         </div>
       </div>

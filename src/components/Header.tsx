@@ -2,11 +2,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORIAS } from '@/lib/data';
 import { RUTA_INICIO } from '@/lib/permissions';
+import { useProductos } from '@/lib/hooks';
 import { useAuth, useCart } from '@/lib/providers';
 import { useAuthModal } from './AuthModal';
 import { Logo } from './Logo';
+import { Icono } from './Icono';
 
 /** Cierra un menú desplegable al hacer clic fuera o con Escape (devolviendo el foco al botón). */
 function useDesplegable() {
@@ -27,7 +28,7 @@ export function Header() {
   const router = useRouter();
   const { sesion, salir } = useAuth();
   const { lineas } = useCart(); const { abrir } = useAuthModal();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(''); const { categorias } = useProductos();
   const cat = useDesplegable(); const cuenta = useDesplegable();
   const buscar = (e: React.FormEvent) => { e.preventDefault(); router.push(`/productos${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`); };
   const nombre = sesion?.tipo === 'trabajador' ? sesion.trabajador.nombres : sesion?.cliente.nombre;
@@ -41,10 +42,10 @@ export function Header() {
         <nav aria-label="Principal" className="flex items-center gap-5 text-sm font-semibold">
           <div className="relative" ref={cat.caja} onBlur={cat.alSalirFoco}>
             <button ref={cat.boton} type="button" onClick={() => cat.setAbierto((v) => !v)} aria-expanded={cat.abierto} aria-controls="menu-categorias" className="rounded px-1 hover:underline">
-              Categoría <span aria-hidden>▾</span></button>
+              Categoría <Icono nombre="flechaAbajo" className="inline h-4 w-4" /></button>
             {cat.abierto && (
               <ul id="menu-categorias" className="absolute left-0 top-full z-40 mt-2 min-w-44 rounded-lg bg-white py-1 text-neutral-800 shadow-lg">
-                {CATEGORIAS.map((c) => (<li key={c}><Link href={`/productos?cat=${encodeURIComponent(c)}`} onClick={() => cat.setAbierto(false)} className="block px-4 py-2 text-sm hover:bg-brand-light focus:bg-brand-light">{c}</Link></li>))}
+                {categorias.map((c) => (<li key={c}><Link href={`/productos?cat=${encodeURIComponent(c)}`} onClick={() => cat.setAbierto(false)} className="block px-4 py-2 text-sm hover:bg-brand-light focus:bg-brand-light">{c}</Link></li>))}
               </ul>
             )}
           </div>
@@ -53,15 +54,15 @@ export function Header() {
         </nav>
         <form onSubmit={buscar} role="search" className="ml-auto flex w-full max-w-sm flex-1 items-center rounded-lg bg-white px-3 text-neutral-800 sm:w-auto">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar productos…" aria-label="Buscar productos" className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-neutral-500" />
-          <button type="submit" aria-label="Buscar" className="text-neutral-600"><span aria-hidden>🔍</span></button>
+          <button type="submit" aria-label="Buscar" className="text-neutral-600"><Icono nombre="buscar" /></button>
         </form>
-        <Link href="/carrito" className="relative rounded text-xl" aria-label={`Carrito de compras, ${n} ${n === 1 ? 'producto' : 'productos'}`}>
-          <span aria-hidden>🛒</span>
-          {n > 0 && <span aria-hidden className="absolute -right-2 -top-2 rounded-full bg-white px-1.5 text-[10px] font-bold text-brand">{n}</span>}
+        <Link href="/carrito" className="relative grid h-9 w-9 place-items-center rounded-full hover:bg-white/15" aria-label={`Carrito de compras, ${n} ${n === 1 ? 'producto' : 'productos'}`}>
+          <Icono nombre="carrito" className="h-6 w-6" />
+          {n > 0 && <span aria-hidden className="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-center text-[10px] font-bold leading-4 text-brand">{n}</span>}
         </Link>
         <div className="relative" ref={cuenta.caja} onBlur={cuenta.alSalirFoco}>
           <button ref={cuenta.boton} type="button" onClick={() => cuenta.setAbierto((v) => !v)} aria-expanded={cuenta.abierto} aria-controls="menu-cuenta"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/20 text-lg" aria-label={sesion ? `Mi cuenta: ${nombre}` : 'Mi cuenta'}><span aria-hidden>👤</span></button>
+            className="grid h-9 w-9 place-items-center rounded-full bg-white/20 hover:bg-white/30" aria-label={sesion ? `Mi cuenta: ${nombre}` : 'Mi cuenta'}><Icono nombre="usuario" /></button>
           {cuenta.abierto && (
             <div id="menu-cuenta" className="absolute right-0 top-full z-40 mt-2 w-60 rounded-lg bg-white p-2 text-sm text-neutral-800 shadow-lg">
               {sesion ? (<>

@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import { Titulo } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
-import { CATEGORIAS, locales, productos, STOCK_BAJO_KG } from '@/lib/data';
+import { locales, STOCK_BAJO_KG } from '@/lib/data';
 import { kg, soles } from '@/lib/format';
-import { useStock } from '@/lib/hooks';
+import { useProductos, useStock } from '@/lib/hooks';
 import { useAuth } from '@/lib/providers';
 import { sum } from '@/lib/stats';
 import { aNumero, validarKg } from '@/lib/validacion';
@@ -16,7 +16,7 @@ const COLOR: Record<Estado, string> = { Agotado: 'bg-red-500/20 text-red-200', '
 export default function Inventario() {
   const { sesion } = useAuth(); const t = sesion?.tipo === 'trabajador' ? sesion.trabajador : null;
   const esAdmin = t?.rol === 'administrador';
-  const { stock, mover } = useStock();
+  const { stock, mover } = useStock(); const { productos, categorias } = useProductos();
   const [localSel, setLocalSel] = useState(t?.id_local ?? 1);
   const idLocal = esAdmin ? localSel : t?.id_local ?? 1; // vendedor y operario: solo su local
   const [filtro, setFiltro] = useState<'' | Estado>(''); const [cat, setCat] = useState('');
@@ -49,7 +49,7 @@ export default function Inventario() {
         <label className="dk-label">Estado<select className="dk-input mt-1 !w-auto" value={filtro} onChange={(e) => setFiltro(e.target.value as '' | Estado)}>
           <option value="">Todos</option><option>En stock</option><option>Stock bajo</option><option>Agotado</option></select></label>
         <label className="dk-label">Categoría<select className="dk-input mt-1 !w-auto" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">Todas</option>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <option value="">Todas</option>{categorias.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard titulo="Valor de existencias (precio por menor)" valor={soles(sum(todas.map((f) => f.s.stock_kilos * f.p.precio_menor_kg)))} />

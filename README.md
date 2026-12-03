@@ -90,9 +90,14 @@ personal te lleva a `/login` (con opción de iniciar sesión o registrarte) y, s
 panel de inicio. La sesión del personal caduca a las 12 horas. En modo demostración el rol va en una cookie
 que escribe el navegador; con el backend debe ser un JWT en cookie `httpOnly` verificado en el middleware.
 
-**Productos y Precios (`/admin/productos`, administrador, vendedor y operario)**: cambiar el precio por menor y
-por mayor de cada corte (el de mayor no puede superar al de menor) y subir o quitar su foto (JPG, PNG o WEBP).
-Los cambios se ven al instante en la tienda y en la venta rápida; las ventas ya registradas conservan su precio.
+**Productos y Precios (`/admin/productos`)**:
+- Administrador, vendedor y operario: **agregar productos** (nombre, categoría existente o nueva, precios y foto
+  opcional; se crea con stock 0 kg en ambos locales), cambiar el precio por menor y por mayor (el de mayor no
+  puede superar al de menor) y subir o quitar la foto (JPG, PNG o WEBP).
+- Solo el **administrador** puede **eliminar** productos, con confirmación. Igual que en PostgreSQL, no se puede
+  eliminar un producto que ya tiene ventas (`detalle_venta` lo referencia) ni uno que está en un pedido sin
+  entregar; al eliminarlo se borra también su stock (`ON DELETE CASCADE`).
+- Los cambios se ven al instante en la tienda y en la venta rápida; las ventas ya registradas conservan su precio.
 
 **Panel operativo (`/operario`, vendedor y operario)**: cola de pedidos del propio local (marca los que
 superan el tiempo máximo), venta rápida que descuenta stock (solo roles con permiso de Ventas) y alertas
@@ -150,6 +155,9 @@ hoy el frontend resuelve con datos que solo viven en `localStorage`:
   stock se añade a mano en Inventario.
 - **Continuar con Google**: el botón existe en la ventana de inicio de sesión/registro, pero solo muestra un
   aviso. Requiere OAuth de Google en Express (Client ID, ruta de retorno) y la tabla de clientes.
+- **Ocultar productos**: como no hay columna `activo` en `producto`, un producto con ventas no se puede quitar
+  de la tienda (solo eliminar los que nunca se vendieron). Para "dar de baja" sin perder el historial haría
+  falta esa columna.
 - **Usuarios**: no se pueden editar ni desactivar trabajadores (no hay campo `activo`); solo crear.
 - **Permisos**: la matriz de permisos por rol está fija en `src/lib/permissions.ts`; el backend debe
   validarla también en cada endpoint (middleware JWT + rol).

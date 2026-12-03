@@ -4,6 +4,7 @@ import { type DatosRegistro, useAuth } from '@/lib/providers';
 import type { Cliente } from '@/lib/types';
 import { validarClave, validarCorreo, validarDni, validarRuc, validarTelefono } from '@/lib/validacion';
 import { Logo } from './Logo';
+import { Icono } from './Icono';
 
 export type VistaAuth = 'login' | 'registro';
 type CampoR = 'nombre' | 'documento' | 'correo' | 'telefono' | 'direccion' | 'clave' | 'clave2';
@@ -109,7 +110,7 @@ export function PanelAuth({ vista, setVista, onExito, tituloId }: {
           <input id="clave-login" className="input pr-11" type={ver ? 'text' : 'password'} value={clave}
             onChange={(e) => setClave(e.target.value)} autoComplete="current-password" />
           <button type="button" className="absolute right-2 top-1.5 rounded px-1.5 py-0.5 text-neutral-600" onClick={() => setVer((x) => !x)}
-            aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={ver}><span aria-hidden>{ver ? '🙈' : '👁'}</span></button>
+            aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={ver}><Icono nombre={ver ? 'ojoCerrado' : 'ojo'} /></button>
         </div>
       </div>
       {err && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}

@@ -3,13 +3,13 @@ import Link from 'next/link';
 import { AreaChart, BarraH } from '@/components/Charts';
 import { Titulo, Vacio } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
-import { locales, productos, STOCK_BAJO_KG } from '@/lib/data';
+import { locales, STOCK_BAJO_KG } from '@/lib/data';
 import { diaClave, diaCorto, kg, soles } from '@/lib/format';
-import { usePedidos, useStock, useVentas } from '@/lib/hooks';
+import { usePedidos, useProductos, useStock, useVentas } from '@/lib/hooks';
 import { kgPorProducto, sum, ultimosDias, ventasPorDia } from '@/lib/stats';
 
 export default function Panel() {
-  const { ventas, detalles } = useVentas(); const [pedidos] = usePedidos(); const { stock } = useStock();
+  const { ventas, detalles } = useVentas(); const [pedidos] = usePedidos(); const { stock } = useStock(); const { productos } = useProductos();
   const hoy = ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1)!;
   const semana = ventasPorDia(ventas, ultimosDias(hoy, 7));
   const dias30 = new Set(ultimosDias(hoy, 30));
@@ -35,7 +35,7 @@ export default function Panel() {
           {top.map((t) => <BarraH key={t.producto.id_producto} etiqueta={t.producto.nombre_corte} valor={t.kg} max={top[0]?.kg ?? 1} texto={kg(t.kg)} />)}</section>
         <section className="dk-card"><h2 className="mb-3 font-semibold">Estado de inventario crítico</h2>
           {criticos.length === 0 ? <Vacio>Sin alertas de stock.</Vacio> : (
-            <div className="space-y-3">{criticos.slice(0, 4).map((s) => { const p = productos.find((x) => x.id_producto === s.id_producto)!; const l = locales.find((x) => x.id_local === s.id_local)!;
+            <div className="space-y-3">{criticos.slice(0, 4).map((s) => { const p = productos.find((x) => x.id_producto === s.id_producto); if (!p) return null; const l = locales.find((x) => x.id_local === s.id_local)!;
               return <BarraH key={s.id_stock} alerta etiqueta={`${p.nombre_corte} · ${l.nombre_local.split(' - ')[0]}`} valor={s.stock_kilos} max={STOCK_BAJO_KG} texto={kg(s.stock_kilos)} />; })}</div>)}
           <Link href="/admin/inventario" className="dk-btn-ghost mt-4 w-full">Ver todo el inventario</Link></section>
       </div>

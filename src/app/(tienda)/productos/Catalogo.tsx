@@ -2,13 +2,12 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ProductoCard } from '@/components/ProductoCard';
-import { CATEGORIAS } from '@/lib/data';
 import { useProductos } from '@/lib/hooks';
 
 const normalizar = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export function Catalogo() {
-  const sp = useSearchParams(); const router = useRouter(); const ruta = usePathname(); const { productos } = useProductos();
+  const sp = useSearchParams(); const router = useRouter(); const ruta = usePathname(); const { productos, categorias } = useProductos();
   const cat = sp.get('cat') ?? ''; const qUrl = sp.get('q') ?? '';
   const [q, setQ] = useState(qUrl);
   useEffect(() => setQ(qUrl), [qUrl]);
@@ -29,7 +28,7 @@ export function Catalogo() {
       <div className="my-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoría">
           <button type="button" className={chip(!cat)} aria-pressed={!cat} onClick={() => ir('', q)}>Todos</button>
-          {CATEGORIAS.map((c) => <button type="button" key={c} className={chip(cat === c)} aria-pressed={cat === c} onClick={() => ir(c, q)}>{c}</button>)}
+          {categorias.map((c) => <button type="button" key={c} className={chip(cat === c)} aria-pressed={cat === c} onClick={() => ir(c, q)}>{c}</button>)}
         </div>
         <form role="search" className="flex w-full gap-2 md:w-80" onSubmit={(e) => { e.preventDefault(); ir(cat, q); }}>
           <label htmlFor="buscar-cat" className="sr-only">Buscar en el catálogo</label>

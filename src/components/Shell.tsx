@@ -4,18 +4,19 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { puede, RUTA_INICIO, type Modulo } from '@/lib/permissions';
 import { useAuth } from '@/lib/providers';
+import { Icono, type NombreIcono } from './Icono';
 import { Logo } from './Logo';
 
-const ITEMS: { href: string; texto: string; icono: string; modulo: Modulo }[] = [
-  { href: '/admin', texto: 'Panel de Control', icono: '▦', modulo: 'panel' },
-  { href: '/admin/ventas', texto: 'Ventas', icono: '🛒', modulo: 'ventas' },
-  { href: '/admin/pedidos', texto: 'Pedidos', icono: '📋', modulo: 'pedidos' },
-  { href: '/admin/inventario', texto: 'Inventario', icono: '📦', modulo: 'inventario' },
-  { href: '/admin/productos', texto: 'Productos y Precios', icono: '🥩', modulo: 'productos' },
-  { href: '/admin/compras', texto: 'Compras', icono: '🐂', modulo: 'compras' },
-  { href: '/admin/reportes', texto: 'Reportes', icono: '📊', modulo: 'reportes' },
-  { href: '/admin/usuarios', texto: 'Usuarios y Permisos', icono: '👥', modulo: 'usuarios' },
-  { href: '/admin/configuracion', texto: 'Configuración', icono: '⚙', modulo: 'configuracion' },
+const ITEMS: { href: string; texto: string; icono: NombreIcono; modulo: Modulo }[] = [
+  { href: '/admin', texto: 'Panel de Control', icono: 'panel', modulo: 'panel' },
+  { href: '/admin/ventas', texto: 'Ventas', icono: 'carrito', modulo: 'ventas' },
+  { href: '/admin/pedidos', texto: 'Pedidos', icono: 'pedidos', modulo: 'pedidos' },
+  { href: '/admin/inventario', texto: 'Inventario', icono: 'inventario', modulo: 'inventario' },
+  { href: '/admin/productos', texto: 'Productos y Precios', icono: 'etiqueta', modulo: 'productos' },
+  { href: '/admin/compras', texto: 'Compras', icono: 'compras', modulo: 'compras' },
+  { href: '/admin/reportes', texto: 'Reportes', icono: 'reportes', modulo: 'reportes' },
+  { href: '/admin/usuarios', texto: 'Usuarios y Permisos', icono: 'usuarios', modulo: 'usuarios' },
+  { href: '/admin/configuracion', texto: 'Configuración', icono: 'ajustes', modulo: 'configuracion' },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -32,7 +33,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (!listo || !t || !permitido) return <div className="grid min-h-screen place-items-center bg-ink text-neutral-300" role="status">Cargando…</div>;
   const menu = [
-    ...(t.rol !== 'administrador' ? [{ href: '/operario', texto: 'Panel Operativo', icono: '▦', modulo: 'pedidos' as Modulo }] : []),
+    ...(t.rol !== 'administrador' ? [{ href: '/operario', texto: 'Panel Operativo', icono: 'panel' as NombreIcono, modulo: 'pedidos' as Modulo }] : []),
     ...ITEMS.filter((i) => puede(t.rol, i.modulo)),
   ];
   return (
@@ -41,7 +42,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="mb-3 px-2"><Logo /></div>
         <nav aria-label="Menú del panel" className="flex gap-1 overflow-x-auto md:flex-col">
           {menu.map((i) => { const on = i.href === '/admin' ? ruta === '/admin' : ruta.startsWith(i.href); return (
-            <Link key={i.href} href={i.href} aria-current={on ? 'page' : undefined} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${on ? 'bg-brand text-white' : 'text-neutral-300 hover:bg-ink-3'}`}><span aria-hidden>{i.icono}</span>{i.texto}</Link>); })}
+            <Link key={i.href} href={i.href} aria-current={on ? 'page' : undefined} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${on ? 'bg-brand text-white' : 'text-neutral-300 hover:bg-ink-3'}`}><Icono nombre={i.icono} className="h-[18px] w-[18px]" />{i.texto}</Link>); })}
         </nav>
         <div className="mt-4 hidden space-y-2 border-t border-ink-line pt-3 md:block">
           <Link href="/" className="dk-btn-ghost w-full">← Ver tienda</Link>

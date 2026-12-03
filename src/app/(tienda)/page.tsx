@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Destacados } from '@/components/Destacados';
+import { Icono } from '@/components/Icono';
 
 export default function Inicio() {
   return (
@@ -20,8 +21,8 @@ export default function Inicio() {
       </section>
       <section className="border-y bg-white">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 py-6 text-sm sm:grid-cols-3">
-          {[['🚚', 'Envío local', 'en Andahuaylas'], ['🏪', 'Recojo en tienda', 'en nuestros 2 locales'], ['💳', 'Pago seguro', 'Efectivo o Yape']].map(([i, t, d]) => (
-            <div key={t} className="flex items-center gap-3"><span className="text-3xl" aria-hidden>{i}</span><p><b className="block text-base">{t}</b><span className="text-neutral-600">{d}</span></p></div>
+          {([['camion', 'Envío local', 'en Andahuaylas'], ['tienda', 'Recojo en tienda', 'en nuestros 2 locales'], ['billetera', 'Pago seguro', 'Efectivo o Yape']] as const).map(([i, t, d]) => (
+            <div key={t} className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-full bg-brand-light text-brand"><Icono nombre={i} className="h-6 w-6" /></span><p><b className="block text-base">{t}</b><span className="text-neutral-600">{d}</span></p></div>
           ))}
         </div>
       </section>

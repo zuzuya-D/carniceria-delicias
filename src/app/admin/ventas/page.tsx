@@ -3,14 +3,14 @@ import { useMemo, useState } from 'react';
 import { AreaChart, BarraH, Dona } from '@/components/Charts';
 import { Titulo, Vacio } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
-import { locales, productos } from '@/lib/data';
+import { locales } from '@/lib/data';
 import { diaClave, fechaCorta, hora, kg, soles } from '@/lib/format';
-import { useTrabajadores, useVentas } from '@/lib/hooks';
+import { useProductos, useTrabajadores, useVentas } from '@/lib/hooks';
 import { ingresoPorCategoria, kgPorProducto, sum, ultimosDias, ventasPorDia } from '@/lib/stats';
 import type { TipoVenta } from '@/lib/types';
 
 export default function Ventas() {
-  const { ventas, detalles } = useVentas(); const [trabajadores] = useTrabajadores();
+  const { ventas, detalles } = useVentas(); const [trabajadores] = useTrabajadores(); const { productos } = useProductos();
   const [local, setLocal] = useState(0); const [tipo, setTipo] = useState<'' | TipoVenta>('');
   const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1)!, [ventas]);
   const dias = useMemo(() => ultimosDias(hoy, 30), [hoy]);

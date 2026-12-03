@@ -2,7 +2,7 @@
 // Acceso a datos del frontend. Hoy lee/escribe localStorage; cada hook indica el
 // endpoint de la API Express que lo reemplazará (ver src/lib/api.ts).
 import { useCallback, useMemo } from 'react';
-import { camalInicial, comprasInicial, detallesBase, productos, stockInicial, trabajadores as trabajadoresBase, ventasBase } from './data';
+import { CATEGORIAS, camalInicial, comprasInicial, detallesBase, locales, productos, stockInicial, trabajadores as trabajadoresBase, ventasBase } from './data';
 import { kg } from './format';
 import { siguienteEstado } from './pedidos';
 import { usePersisted } from './storage';
@@ -36,6 +36,7 @@ export function useVentas() {
 /** GET /api/stock, PATCH /api/stock/:id */
 export function useStock() {
   const [stock, setStock, listo] = usePersisted<StockInventario[]>('delicias.stock', stockInicial);
+  const [catalogo] = usePersisted<Producto[]>('delicias.productos', productos);
   const stockDe = useCallback((id_local: number, id_producto: number) =>
     stock.find((s) => s.id_local === id_local && s.id_producto === id_producto)?.stock_kilos ?? 0, [stock]);
   /** Suma (o resta, con kilos negativos) en un local. */
@@ -50,12 +51,12 @@ export function useStock() {
     for (const l of lineas) {
       const disp = stockDe(id_local, l.id_producto);
       if (l.kg > disp) {
-        const p = productos.find((x) => x.id_producto === l.id_producto);
+        const p = catalogo.find((x) => x.id_producto === l.id_producto);
         return `Stock insuficiente de ${p?.nombre_corte ?? 'producto'}: pides ${kg(l.kg)} y en el local hay ${kg(Math.max(0, disp))}.`;
       }
     }
     return null;
-  }, [stockDe]);
+  }, [stockDe, catalogo]);
   return { stock, setStock, stockDe, mover, faltante, listo };
 }
 
@@ -67,6 +68,7 @@ const LIMITE_FOTOS = 3_500_000; // caracteres; deja espacio al resto de datos en
 export function useProductos() {
   const [lista, setLista, listo] = usePersisted<Producto[]>('delicias.productos', productos);
   const [fotos, setFotos] = usePersisted<Record<number, string>>('delicias.fotos', {});
+  const [, setStock] = usePersisted<StockInventario[]>('delicias.stock', stockInicial);
   const porId = useCallback((id: number) => lista.find((p) => p.id_producto === id), [lista]);
   const actualizarPrecios = useCallback((id: number, precio_mayor_kg: number, precio_menor_kg: number) =>
     setLista((l) => l.map((p) => (p.id_producto === id ? { ...p, precio_mayor_kg: redondear2(precio_mayor_kg), precio_menor_kg: redondear2(precio_menor_kg) } : p))), [setLista]);
@@ -78,7 +80,36 @@ export function useProductos() {
     setFotos(nuevas);
     return null;
   }, [fotos, setFotos]);
-  return { productos: lista, fotos, porId, actualizarPrecios, ponerFoto, listo };
+  /** POST /api/productos — crea el producto y su fila de stock (0 kg) en cada local. Devuelve el nuevo id. */
+  const agregar = useCallback((datos: Omit<Producto, 'id_producto'>) => {
+    let id = 0;
+    setLista((l) => {
+      id = Math.max(0, ...l.map((p) => p.id_producto)) + 1;
+      return [...l, { ...datos, id_producto: id, precio_mayor_kg: redondear2(datos.precio_mayor_kg), precio_menor_kg: redondear2(datos.precio_menor_kg) }];
+    });
+    setStock((st) => {
+      let ids = Math.max(0, ...st.map((s) => s.id_stock));
+      return [...st, ...locales.map((lo) => ({ id_stock: ++ids, id_local: lo.id_local, id_producto: id, stock_kilos: 0 }))];
+    });
+    return id;
+  }, [setLista, setStock]);
+  /**
+   * DELETE /api/productos/:id — solo administrador. Igual que en PostgreSQL, no se puede borrar un producto
+   * que ya figura en detalle_venta (la llave foránea lo impide) ni uno que está en un pedido sin entregar.
+   */
+  const eliminar = useCallback((id: number): string | null => {
+    const ventas: VentaNueva[] = (() => { try { return JSON.parse(localStorage.getItem('delicias.ventasNuevas') ?? '[]'); } catch { return []; } })();
+    const pedidos: PedidoWeb[] = (() => { try { return JSON.parse(localStorage.getItem('delicias.pedidos') ?? '[]'); } catch { return []; } })();
+    const vendido = detallesBase.some((d) => d.id_producto === id) || ventas.some((v) => v.detalles.some((d) => d.id_producto === id));
+    if (vendido) return 'No se puede eliminar: el producto ya tiene ventas registradas y el historial de ventas lo necesita.';
+    if (pedidos.some((pe) => pe.estado !== 'Entregado' && pe.items.some((i) => i.id_producto === id))) return 'No se puede eliminar: está en un pedido que todavía no se entrega.';
+    setLista((l) => l.filter((p) => p.id_producto !== id));
+    setStock((st) => st.filter((s) => s.id_producto !== id)); // ON DELETE CASCADE en stock_inventario
+    ponerFoto(id, null);
+    return null;
+  }, [setLista, setStock, ponerFoto]);
+  const categorias = useMemo(() => [...new Set([...CATEGORIAS, ...lista.map((p) => p.categoria)])], [lista]);
+  return { productos: lista, categorias, fotos, porId, actualizarPrecios, ponerFoto, agregar, eliminar, listo };
 }
 
 /** GET/POST /api/compras (compra_ganado + proceso_camal) */

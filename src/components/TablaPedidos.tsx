@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { locales, productos } from '@/lib/data';
+import { locales } from '@/lib/data';
 import { fechaCorta, hora, kg, soles } from '@/lib/format';
 import { accionTexto, atrasado, COLOR_ESTADO, minutosDesde, siguienteEstado } from '@/lib/pedidos';
+import { useProductos } from '@/lib/hooks';
 import type { PedidoWeb } from '@/lib/types';
 import { Vacio } from './Shell';
 
@@ -10,7 +11,7 @@ import { Vacio } from './Shell';
 export function TablaPedidos({ pedidos, avanzar, tiempoMax, mostrarLocal = true, vacio }: {
   pedidos: PedidoWeb[]; avanzar: (id: string) => string | null; tiempoMax: number; mostrarLocal?: boolean; vacio: string;
 }) {
-  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null); const { productos } = useProductos();
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 30000); return () => clearInterval(i); }, []);
 

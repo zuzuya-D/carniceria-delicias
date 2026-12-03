@@ -9,6 +9,7 @@ import { useConfig, usePedidos, useProductos, useStock } from '@/lib/hooks';
 import { esMayorista, precioPara, useAuth, useCart } from '@/lib/providers';
 import type { MedioPago, TipoEntrega } from '@/lib/types';
 import { redondear2 } from '@/lib/validacion';
+import { Icono } from '@/components/Icono';
 
 export default function Carrito() {
   const { abrir } = useAuthModal();
@@ -57,7 +58,7 @@ export default function Carrito() {
 
   if (hecho) return (
     <div className="mx-auto max-w-lg px-4 py-16 text-center" role="status">
-      <p className="text-5xl" aria-hidden>✅</p><h1 className="mt-3 text-2xl font-bold">¡Pedido registrado!</h1>
+      <Icono nombre="checkCirculo" className="mx-auto h-16 w-16 text-emerald-600" /><h1 className="mt-3 text-2xl font-bold">¡Pedido registrado!</h1>
       <p className="mt-2 text-neutral-700">Tu pedido <b>{hecho}</b> quedó pendiente. Tiempo máximo de preparación: <b>{cfg.tiempoMax} minutos</b>.</p>
       <Link href="/productos" className="btn-brand mt-6">Seguir comprando</Link>
     </div>
@@ -66,7 +67,7 @@ export default function Carrito() {
   return (
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 lg:grid-cols-[1fr_320px]">
       <section className="rounded-xl bg-white p-5 shadow-card">
-        <h1 className="text-2xl font-bold"><span aria-hidden>🛒</span> Tu Carrito de Compras</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold"><Icono nombre="carrito" className="h-7 w-7 text-brand" /> Tu Carrito de Compras</h1>
         {!cfg.ventaOnline && <p role="status" className="mt-3 rounded bg-amber-50 p-3 text-sm text-amber-900">La venta en línea está desactivada temporalmente. Puedes visitarnos en cualquiera de nuestros locales.</p>}
         {filas.length === 0 ? (<p className="py-10 text-center text-neutral-600">Tu carrito está vacío. <Link className="font-semibold text-brand underline" href="/productos">Ver productos</Link></p>) : (<>
           <div className="mt-4 overflow-x-auto">
@@ -82,15 +83,15 @@ export default function Carrito() {
                     <td className="p-3"><div className="flex items-center gap-3"><div className="w-16 shrink-0"><ProductoTile p={p} className="h-12 !rounded-lg" etiqueta={false} /></div><b>{p.nombre_corte}</b></div></td>
                     <td className="p-3">
                       <div className="inline-flex items-center rounded-lg border border-neutral-300">
-                        <button type="button" className="px-3 py-1 disabled:opacity-40" aria-label={`Quitar 0.5 kg de ${p.nombre_corte}`} disabled={l.kg <= 0.5} onClick={() => cambiar(p.id_producto, l.kg - 0.5)}>−</button>
+                        <button type="button" className="px-3 py-1 disabled:opacity-40" aria-label={`Quitar 0.5 kg de ${p.nombre_corte}`} disabled={l.kg <= 0.5} onClick={() => cambiar(p.id_producto, l.kg - 0.5)}><Icono nombre="menos" className="h-4 w-4" /></button>
                         <span className="w-16 text-center" aria-live="polite">{kg(l.kg)}</span>
-                        <button type="button" className="px-3 py-1" aria-label={`Agregar 0.5 kg de ${p.nombre_corte}`} onClick={() => cambiar(p.id_producto, l.kg + 0.5)}>+</button>
+                        <button type="button" className="px-3 py-1" aria-label={`Agregar 0.5 kg de ${p.nombre_corte}`} onClick={() => cambiar(p.id_producto, l.kg + 0.5)}><Icono nombre="mas" className="h-4 w-4" /></button>
                       </div>
                       {l.kg > disp && <p className="mt-1 text-xs text-red-700">Solo hay {kg(Math.max(0, disp))} en este local</p>}
                     </td>
                     <td className="p-3 whitespace-nowrap">{soles(precio)} <span className="text-xs text-neutral-600">/ kg</span></td>
                     <td className="p-3 font-semibold whitespace-nowrap">{soles(l.kg * precio)}</td>
-                    <td className="p-3"><button type="button" aria-label={`Eliminar ${p.nombre_corte} del carrito`} className="rounded p-1 text-brand hover:bg-brand-light" onClick={() => quitar(p.id_producto)}><span aria-hidden>🗑</span></button></td>
+                    <td className="p-3"><button type="button" aria-label={`Eliminar ${p.nombre_corte} del carrito`} className="rounded p-1 text-brand hover:bg-brand-light" onClick={() => quitar(p.id_producto)}><Icono nombre="basura" /></button></td>
                   </tr>);
               })}</tbody>
             </table>

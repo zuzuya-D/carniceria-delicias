@@ -2,13 +2,12 @@
 import { BarrasAgrupadas, Dona } from '@/components/Charts';
 import { Titulo } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
-import { productos } from '@/lib/data';
 import { diaClave, kg, soles } from '@/lib/format';
-import { useCompras, useVentas } from '@/lib/hooks';
+import { useCompras, useProductos, useVentas } from '@/lib/hooks';
 import { sum, ultimosDias } from '@/lib/stats';
 
 export default function Reportes() {
-  const { ventas, detalles } = useVentas(); const [{ compras, camal }] = useCompras();
+  const { ventas, detalles } = useVentas(); const { productos } = useProductos(); const [{ compras, camal }] = useCompras();
   const hoy = ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1)!;
   const dias = ultimosDias(hoy, 28);
   const semanas = [0, 1, 2, 3].map((i) => {

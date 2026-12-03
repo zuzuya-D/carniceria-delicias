@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/providers';
 import { sum } from '@/lib/stats';
 import type { MedioPago, TipoEntrega, TipoVenta } from '@/lib/types';
 import { aNumero, redondear2, validarKg } from '@/lib/validacion';
+import { Icono } from '@/components/Icono';
 
 interface Linea { id_producto: number; kg: number }
 
@@ -90,7 +91,7 @@ export default function Operativo() {
               <table className="mt-3 w-full"><caption className="sr-only">Productos de la venta</caption>
                 <tbody className="divide-y divide-ink-line">{lineas.map((l) => { const n = productos.find((p) => p.id_producto === l.id_producto)?.nombre_corte; return (
                   <tr key={l.id_producto}><td className="dk-td">{n}</td><td className="dk-td">{kg(l.kg)} × {soles(precio(l.id_producto))}</td><td className="dk-td text-right">{soles(l.kg * precio(l.id_producto))}</td>
-                    <td className="dk-td"><button type="button" aria-label={`Quitar ${n} de la venta`} className="rounded px-1 text-red-300" onClick={() => setLineas((ls) => ls.filter((x) => x !== l))}><span aria-hidden>✕</span></button></td></tr>); })}</tbody></table>)}
+                    <td className="dk-td"><button type="button" aria-label={`Quitar ${n} de la venta`} className="rounded px-1 text-red-300" onClick={() => setLineas((ls) => ls.filter((x) => x !== l))}><Icono nombre="cerrar" className="h-4 w-4" /></button></td></tr>); })}</tbody></table>)}
             <div className="mt-3 flex items-center justify-between"><p className="text-lg font-bold">Total {soles(total)}</p><button type="button" className="dk-btn" disabled={!lineas.length} onClick={cobrar}>Cobrar y registrar</button></div>
             {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.t}</p>}
           </section>)}
