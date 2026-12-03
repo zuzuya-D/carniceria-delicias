@@ -2,12 +2,13 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ProductoCard } from '@/components/ProductoCard';
-import { CATEGORIAS, productos } from '@/lib/data';
+import { CATEGORIAS } from '@/lib/data';
+import { useProductos } from '@/lib/hooks';
 
-const normalizar = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const normalizar = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export function Catalogo() {
-  const sp = useSearchParams(); const router = useRouter(); const ruta = usePathname();
+  const sp = useSearchParams(); const router = useRouter(); const ruta = usePathname(); const { productos } = useProductos();
   const cat = sp.get('cat') ?? ''; const qUrl = sp.get('q') ?? '';
   const [q, setQ] = useState(qUrl);
   useEffect(() => setQ(qUrl), [qUrl]);

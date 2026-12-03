@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { Titulo, Vacio } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
 import { TablaPedidos } from '@/components/TablaPedidos';
-import { locales, productos, STOCK_BAJO_KG } from '@/lib/data';
+import { locales, STOCK_BAJO_KG } from '@/lib/data';
 import { diaClave, kg, soles } from '@/lib/format';
-import { useConfig, useFlujoPedidos, useStock, useVentas } from '@/lib/hooks';
+import { useConfig, useFlujoPedidos, useProductos, useStock, useVentas } from '@/lib/hooks';
 import { atrasado } from '@/lib/pedidos';
 import { puede } from '@/lib/permissions';
 import { useAuth } from '@/lib/providers';
@@ -19,7 +19,7 @@ interface Linea { id_producto: number; kg: number }
 export default function Operativo() {
   const { sesion } = useAuth(); const t = sesion?.tipo === 'trabajador' ? sesion.trabajador : null;
   const { ventas, registrar } = useVentas(); const { pedidos, avanzar } = useFlujoPedidos(t);
-  const { stockDe, mover, faltante } = useStock(); const [cfg] = useConfig();
+  const { stockDe, mover, faltante } = useStock(); const [cfg] = useConfig(); const { productos } = useProductos();
   const [lineas, setLineas] = useState<Linea[]>([]); const [prod, setProd] = useState(productos[0].id_producto); const [cant, setCant] = useState('1');
   const [pago, setPago] = useState<MedioPago>('Efectivo'); const [tipo, setTipo] = useState<TipoVenta>('Por Menor');
   const [entrega, setEntrega] = useState<TipoEntrega>('Mostrador');

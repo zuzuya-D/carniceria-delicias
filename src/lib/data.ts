@@ -51,9 +51,6 @@ export const stockInicial: StockInventario[] = locales.flatMap((l, li) =>
 );
 export const STOCK_BAJO_KG = 15;
 
-// Fotos reales: copia public/productos/<id_producto>.jpg y agrega su id aquí.
-export const FOTOS_PRODUCTO: number[] = [];
-
 export const comprasInicial: CompraGanado[] = [
   { id_compra: 1, fecha_compra: '2026-10-26', cantidad_cabezas: 4, costo_total_ganado: 6420 },
   { id_compra: 2, fecha_compra: '2026-10-29', cantidad_cabezas: 4, costo_total_ganado: 6500 },

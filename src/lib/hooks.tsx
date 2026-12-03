@@ -7,7 +7,7 @@ import { kg } from './format';
 import { siguienteEstado } from './pedidos';
 import { usePersisted } from './storage';
 import type {
-  ClienteCuenta, CompraGanado, DetalleVenta, PedidoWeb, ProcesoCamal, StockInventario, Trabajador, TrabajadorFila, Venta,
+  ClienteCuenta, CompraGanado, DetalleVenta, PedidoWeb, ProcesoCamal, Producto, StockInventario, Trabajador, TrabajadorFila, Venta,
 } from './types';
 import { redondear2 } from './validacion';
 
@@ -57,6 +57,28 @@ export function useStock() {
     return null;
   }, [stockDe]);
   return { stock, setStock, stockDe, mover, faltante, listo };
+}
+
+/**
+ * Catálogo con precios editables desde el panel (GET /api/productos, PATCH /api/productos/:id).
+ * Las fotos no tienen columna en la tabla producto: en demo se guardan aparte (pendiente, ver README).
+ */
+const LIMITE_FOTOS = 3_500_000; // caracteres; deja espacio al resto de datos en localStorage
+export function useProductos() {
+  const [lista, setLista, listo] = usePersisted<Producto[]>('delicias.productos', productos);
+  const [fotos, setFotos] = usePersisted<Record<number, string>>('delicias.fotos', {});
+  const porId = useCallback((id: number) => lista.find((p) => p.id_producto === id), [lista]);
+  const actualizarPrecios = useCallback((id: number, precio_mayor_kg: number, precio_menor_kg: number) =>
+    setLista((l) => l.map((p) => (p.id_producto === id ? { ...p, precio_mayor_kg: redondear2(precio_mayor_kg), precio_menor_kg: redondear2(precio_menor_kg) } : p))), [setLista]);
+  /** Guarda (o quita, con null) la foto; devuelve un mensaje si no hay espacio. */
+  const ponerFoto = useCallback((id: number, dataUrl: string | null): string | null => {
+    const nuevas = { ...fotos };
+    if (dataUrl) nuevas[id] = dataUrl; else delete nuevas[id];
+    if (JSON.stringify(nuevas).length > LIMITE_FOTOS) return 'No hay más espacio para fotos en este navegador. Quita alguna foto o usa imágenes más pequeñas.';
+    setFotos(nuevas);
+    return null;
+  }, [fotos, setFotos]);
+  return { productos: lista, fotos, porId, actualizarPrecios, ponerFoto, listo };
 }
 
 /** GET/POST /api/compras (compra_ganado + proceso_camal) */

@@ -49,9 +49,9 @@ Se ingresa desde el ícono de cuenta de la tienda → **Iniciar sesión**, o dir
 
 | Usuario | Contraseña | Nombre | Rol | Local | Entra a |
 |---|---|---|---|---|---|
-| `jperez` | `delicias123` | Juan Pérez Huamán | vendedor | Local 1 - Sede Central | `/operario` + Ventas, Pedidos, Inventario |
-| `lgarcia` | `delicias123` | Laura García Ccori | vendedor | Local 2 - Mercado Modelo | `/operario` + Ventas, Pedidos, Inventario |
-| `cruiz` | `delicias123` | Carlos Ruiz Llamocca | operario | Local 2 - Mercado Modelo | `/operario` + Pedidos, Inventario |
+| `jperez` | `delicias123` | Juan Pérez Huamán | vendedor | Local 1 - Sede Central | `/operario` + Ventas, Pedidos, Inventario, Productos |
+| `lgarcia` | `delicias123` | Laura García Ccori | vendedor | Local 2 - Mercado Modelo | `/operario` + Ventas, Pedidos, Inventario, Productos |
+| `cruiz` | `delicias123` | Carlos Ruiz Llamocca | operario | Local 2 - Mercado Modelo | `/operario` + Pedidos, Inventario, Productos |
 
 El administrador puede crear más trabajadores en *Usuarios y Permisos*.
 
@@ -89,6 +89,10 @@ máximo de preparación; se aplican al carrito de inmediato).
 personal te lleva a `/login` (con opción de iniciar sesión o registrarte) y, si el rol no tiene permiso, a su
 panel de inicio. La sesión del personal caduca a las 12 horas. En modo demostración el rol va en una cookie
 que escribe el navegador; con el backend debe ser un JWT en cookie `httpOnly` verificado en el middleware.
+
+**Productos y Precios (`/admin/productos`, administrador, vendedor y operario)**: cambiar el precio por menor y
+por mayor de cada corte (el de mayor no puede superar al de menor) y subir o quitar su foto (JPG, PNG o WEBP).
+Los cambios se ven al instante en la tienda y en la venta rápida; las ventas ya registradas conservan su precio.
 
 **Panel operativo (`/operario`, vendedor y operario)**: cola de pedidos del propio local (marca los que
 superan el tiempo máximo), venta rápida que descuenta stock (solo roles con permiso de Ventas) y alertas
@@ -149,6 +153,9 @@ hoy el frontend resuelve con datos que solo viven en `localStorage`:
 - **Usuarios**: no se pueden editar ni desactivar trabajadores (no hay campo `activo`); solo crear.
 - **Permisos**: la matriz de permisos por rol está fija en `src/lib/permissions.ts`; el backend debe
   validarla también en cada endpoint (middleware JWT + rol).
-- **Fotos de productos**: no hay campo de imagen. Para mostrar una foto copia
-  `public/productos/<id_producto>.jpg` y agrega el id a `FOTOS_PRODUCTO` en `src/lib/data.ts`.
+- **Fotos de productos**: la tabla `producto` no tiene columna de imagen. Hoy se suben desde
+  *Productos y Precios* y se guardan comprimidas en el navegador (`delicias.fotos`). Con Supabase: subir el
+  archivo a Supabase Storage y agregar una columna (por ejemplo `imagen_url`) o una tabla aparte.
+- **Precios editados**: se guardan en el navegador (`delicias.productos`), así que solo los ve quien los
+  cambió en ese mismo navegador. Con la base de datos real se actualizará `producto` y lo verán todos.
 - Los precios, el stock y las ventas son **datos de ejemplo**, no los reales del negocio.

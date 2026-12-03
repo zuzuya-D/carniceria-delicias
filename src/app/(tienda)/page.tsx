@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { ProductoCard } from '@/components/ProductoCard';
-import { productos } from '@/lib/data';
+import { Destacados } from '@/components/Destacados';
 
 export default function Inicio() {
   return (
@@ -17,7 +16,7 @@ export default function Inicio() {
           <h2 className="border-l-4 border-brand pl-3 text-2xl font-bold">Productos destacados</h2>
           <Link href="/productos" className="text-sm font-semibold text-brand">Ver todos →</Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{productos.slice(0, 4).map((p) => <ProductoCard key={p.id_producto} p={p} />)}</div>
+        <Destacados />
       </section>
       <section className="border-y bg-white">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 py-6 text-sm sm:grid-cols-3">

@@ -11,6 +11,7 @@ const ITEMS: { href: string; texto: string; icono: string; modulo: Modulo }[] = 
   { href: '/admin/ventas', texto: 'Ventas', icono: '🛒', modulo: 'ventas' },
   { href: '/admin/pedidos', texto: 'Pedidos', icono: '📋', modulo: 'pedidos' },
   { href: '/admin/inventario', texto: 'Inventario', icono: '📦', modulo: 'inventario' },
+  { href: '/admin/productos', texto: 'Productos y Precios', icono: '🥩', modulo: 'productos' },
   { href: '/admin/compras', texto: 'Compras', icono: '🐂', modulo: 'compras' },
   { href: '/admin/reportes', texto: 'Reportes', icono: '📊', modulo: 'reportes' },
   { href: '/admin/usuarios', texto: 'Usuarios y Permisos', icono: '👥', modulo: 'usuarios' },

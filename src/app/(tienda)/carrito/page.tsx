@@ -5,15 +5,15 @@ import { useAuthModal } from '@/components/AuthModal';
 import { ProductoTile } from '@/components/ProductoTile';
 import { locales } from '@/lib/data';
 import { kg, soles } from '@/lib/format';
-import { useConfig, usePedidos, useStock } from '@/lib/hooks';
-import { esMayorista, precioPara, productoPorId, useAuth, useCart } from '@/lib/providers';
+import { useConfig, usePedidos, useProductos, useStock } from '@/lib/hooks';
+import { esMayorista, precioPara, useAuth, useCart } from '@/lib/providers';
 import type { MedioPago, TipoEntrega } from '@/lib/types';
 import { redondear2 } from '@/lib/validacion';
 
 export default function Carrito() {
   const { abrir } = useAuthModal();
   const { sesion } = useAuth(); const { lineas, cambiar, quitar, vaciar } = useCart();
-  const [, setPedidos] = usePedidos(); const [cfg] = useConfig(); const { stockDe, faltante } = useStock();
+  const [, setPedidos] = usePedidos(); const [cfg] = useConfig(); const { stockDe, faltante } = useStock(); const { porId } = useProductos();
   const [idLocal, setIdLocal] = useState(1); const [entrega, setEntrega] = useState<TipoEntrega>('Mostrador');
   const [pago, setPago] = useState<MedioPago>('Efectivo'); const [dir, setDir] = useState(''); const [error, setError] = useState('');
   const [hecho, setHecho] = useState('');
@@ -27,7 +27,7 @@ export default function Carrito() {
   }, [cfg.yape, cfg.efectivo, pago]);
   useEffect(() => { if (!cfg.delivery) setEntrega('Mostrador'); }, [cfg.delivery]);
 
-  const filas = lineas.flatMap((l) => { const p = productoPorId(l.id_producto); return p ? [{ l, p, precio: precioPara(p, sesion) }] : []; });
+  const filas = lineas.flatMap((l) => { const p = porId(l.id_producto); return p ? [{ l, p, precio: precioPara(p, sesion) }] : []; });
   const total = redondear2(filas.reduce((s, f) => s + f.l.kg * f.precio, 0));
   const kilos = filas.reduce((s, f) => s + f.l.kg, 0);
   const pagos = (['Efectivo', 'Yape'] as MedioPago[]).filter((m) => (m === 'Yape' ? cfg.yape : cfg.efectivo));

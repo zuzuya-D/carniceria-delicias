@@ -9,7 +9,7 @@ import type { Rol } from '@/lib/types';
 import { soloDigitos, validarClave, validarTelefono } from '@/lib/validacion';
 
 const ROLES: Rol[] = ['administrador', 'vendedor', 'operario'];
-const NOMBRE_MODULO: Record<Modulo, string> = { panel: 'Panel de control', ventas: 'Ventas', pedidos: 'Pedidos', inventario: 'Inventario', compras: 'Compras', reportes: 'Reportes', usuarios: 'Usuarios y permisos', configuracion: 'Configuración' };
+const NOMBRE_MODULO: Record<Modulo, string> = { panel: 'Panel de control', ventas: 'Ventas', pedidos: 'Pedidos', inventario: 'Inventario', productos: 'Productos y precios', compras: 'Compras', reportes: 'Reportes', usuarios: 'Usuarios y permisos', configuracion: 'Configuración' };
 const VACIO = { nombres: '', telefono: '', usuario: '', clave: '', rol: 'vendedor' as Rol, id_local: 1 };
 
 export default function Usuarios() {
