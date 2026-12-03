@@ -1,6 +1,5 @@
 'use client';
 import { useId, useState } from 'react';
-import { CLAVE_DEMO } from '@/lib/data';
 import { type DatosRegistro, useAuth } from '@/lib/providers';
 import type { Cliente } from '@/lib/types';
 import { validarClave, validarCorreo, validarDni, validarRuc, validarTelefono } from '@/lib/validacion';
@@ -121,9 +120,6 @@ export function PanelAuth({ vista, setVista, onExito, tituloId }: {
       <button type="button" className="btn w-full border-2 border-brand bg-white !py-3 text-brand hover:bg-brand-light" onClick={() => cambiar('registro')}>
         Crear cuenta
       </button>
-      <p className="rounded bg-amber-50 p-3 text-xs text-amber-900">
-        <b>Modo demostración</b>. Personal: <b>admin</b>, <b>jperez</b>, <b>lgarcia</b> o <b>cruiz</b> con clave <b>{CLAVE_DEMO}</b>.
-      </p>
     </form>
   );
 

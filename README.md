@@ -35,18 +35,33 @@ docker run -p 3000:3000 delicias-web
 
 En Render o Railway basta con apuntar al `Dockerfile`; la app escucha en el puerto de la variable `PORT` (3000 por defecto).
 
-## Cuentas de demostración
+## Usuarios del sistema
 
-| Usuario | Rol | Local | Entra a |
-|---|---|---|---|
-| `admin` | administrador | Local 1 | `/admin` (todo) |
-| `jperez` | vendedor | Local 1 | `/operario` + Ventas, Pedidos, Inventario |
-| `lgarcia` | vendedor | Local 2 | `/operario` + Ventas, Pedidos, Inventario |
-| `cruiz` | operario | Local 2 | `/operario` + Pedidos, Inventario |
+Se ingresa desde el ícono de cuenta de la tienda → **Iniciar sesión**, o directamente en `/login`.
 
-Clave de todo el personal: **`delicias123`**. Los clientes se registran desde la tienda (Persona Natural con
-DNI o Negocio con RUC) y luego entran con su correo o su DNI/RUC. El administrador puede crear más
-trabajadores en *Usuarios y Permisos*.
+### Administrador
+
+| Usuario | Contraseña | Nombre | Local | Entra a |
+|---|---|---|---|---|
+| `admin` | `delicias123` | Ana Martínez Quispe | Local 1 - Sede Central | `/admin`: todos los módulos |
+
+### Personal
+
+| Usuario | Contraseña | Nombre | Rol | Local | Entra a |
+|---|---|---|---|---|---|
+| `jperez` | `delicias123` | Juan Pérez Huamán | vendedor | Local 1 - Sede Central | `/operario` + Ventas, Pedidos, Inventario |
+| `lgarcia` | `delicias123` | Laura García Ccori | vendedor | Local 2 - Mercado Modelo | `/operario` + Ventas, Pedidos, Inventario |
+| `cruiz` | `delicias123` | Carlos Ruiz Llamocca | operario | Local 2 - Mercado Modelo | `/operario` + Pedidos, Inventario |
+
+El administrador puede crear más trabajadores en *Usuarios y Permisos*.
+
+### Clientes
+
+No hay clientes creados de fábrica. Se registran desde la tienda con **Crear cuenta** (Persona Natural con
+DNI de 8 dígitos o Negocio con RUC de 11 dígitos) y luego entran con su **correo o DNI/RUC** y su contraseña.
+Las cuentas de negocio ven el precio por mayor.
+
+> Estas credenciales son de demostración: cámbialas al conectar la base de datos real.
 
 Para volver a los datos iniciales, borra el almacenamiento del sitio en el navegador (claves `delicias.*`).
 
