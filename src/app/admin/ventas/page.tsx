@@ -4,7 +4,7 @@ import { AreaChart, BarraH, Dona } from '@/components/Charts';
 import { BotonExcel, SelectorPeriodo } from '@/components/Periodo';
 import { Titulo, Vacio } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
-import { locales } from '@/lib/data';
+import { HOY, locales } from '@/lib/data';
 import { descargarExcel } from '@/lib/excel';
 import { hojaDetalle, hojaVentas, nombreArchivo } from '@/lib/exportar';
 import { diaClave, fechaCorta, hora, kg, soles } from '@/lib/format';
@@ -16,7 +16,7 @@ export default function Ventas() {
   const { ventas, detalles } = useVentas(); const [trabajadores] = useTrabajadores(); const { productos } = useProductos();
   const [periodo, setPeriodo] = useState<Periodo>('mes');
   const [local, setLocal] = useState(0); const [tipo, setTipo] = useState<'' | TipoVenta>(''); const [vendedor, setVendedor] = useState('');
-  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1)!, [ventas]);
+  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1) ?? HOY, [ventas]);
   const dias = useMemo(() => new Set(diasPeriodo(hoy, periodo)), [hoy, periodo]);
   const sel = useMemo(() => ventas.filter((v) => dias.has(diaClave(v.fecha_hora)) && (!local || v.id_local === local)
     && (!tipo || v.tipo_venta === tipo) && (!vendedor || v.id_trabajador === vendedor)), [ventas, dias, local, tipo, vendedor]);

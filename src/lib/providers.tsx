@@ -1,18 +1,15 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
-import { hashClave } from './crypto';
-import { CLAVE_DEMO, HASH_DEMO, productos } from './data';
-import { deBaja, useClientes, useTrabajadores } from './hooks';
-import { COOKIE_ROL, RUTA_INICIO } from './permissions';
+import { api, mensajeDe, type SesionApi } from './api';
+import { cargarPanel, cargarPublico, parchar, useStore } from './store';
 import { usePersisted } from './storage';
-import type { Cliente, Producto, Trabajador } from './types';
-import { soloDigitos, validarClave, validarCorreo, validarDni, validarRuc, validarTelefono } from './validacion';
+import type { Cliente, Producto } from './types';
 
-/* ------------------------------ Sesión (demo) ------------------------------
-   Sin backend: trabajadores entran con su usuario y clientes con su correo o
-   DNI/RUC. En la etapa de backend esto pasa a POST /api/auth/login (JWT + bcrypt)
-   y la sesión guardará solo el token. */
-export type Sesion = { tipo: 'trabajador'; trabajador: Trabajador } | { tipo: 'cliente'; cliente: Cliente } | null;
+/* ------------------------------ Sesión ------------------------------------
+   El personal entra con su usuario y los clientes con su correo o DNI/RUC.
+   El servidor valida la contraseña (bcrypt) y guarda la sesión en una cookie
+   httpOnly firmada (JWT, 12 h): el navegador nunca guarda contraseñas ni tokens. */
+export type Sesion = SesionApi | null;
 
 export interface DatosRegistro extends Cliente { clave: string; clave2: string }
 type Resultado = { error: string } | { ruta: string };
@@ -26,82 +23,49 @@ interface AuthCtx {
 const Auth = createContext<AuthCtx | null>(null);
 export const useAuth = () => { const c = useContext(Auth); if (!c) throw new Error('Falta <Providers>'); return c; };
 
-/** Escribe o borra la cookie del rol (12 h). */
-function fijarCookieRol(rol: Trabajador['rol'] | null) {
-  document.cookie = rol
-    ? `${COOKIE_ROL}=${rol}; path=/; max-age=43200; SameSite=Lax`
-    : `${COOKIE_ROL}=; path=/; max-age=0; SameSite=Lax`;
-}
-
-/** Quita el password_hash antes de guardar la sesión. */
-function sinHash<T extends { password_hash: string }>(x: T): Omit<T, 'password_hash'> {
-  const { password_hash: _omitido, ...resto } = x; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return resto;
-}
-
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [sesion, setSesion, listo] = usePersisted<Sesion>('delicias.sesion', null);
-  const [clientes, setClientes] = useClientes();
-  const [trabajadores] = useTrabajadores();
+  const { sesion, sesionLista } = useStore();
   const [carrito, setCarrito] = usePersisted<LineaCarrito[]>('delicias.carrito', []);
 
-  // La sesión del personal vive mientras exista la cookie (12 h, la lee src/middleware.ts).
-  // Si caducó o se borró, se cierra la sesión guardada: hay que volver a iniciar sesión.
+  // Al abrir el sitio: catálogo público y sesión actual (si la cookie sigue vigente)
   useEffect(() => {
-    if (!listo) return;
-    if (sesion?.tipo === 'trabajador') {
-      if (!document.cookie.split('; ').some((c) => c.startsWith(`${COOKIE_ROL}=`))) setSesion(null);
-      // Dado de baja o eliminado por el administrador: se cierra su sesión
-      const actual = trabajadores.find((x) => x.id_trabajador === sesion.trabajador.id_trabajador);
-      if (!actual || deBaja(actual)) { fijarCookieRol(null); setSesion(null); }
-    } else fijarCookieRol(null);
-  }, [sesion, listo, setSesion, trabajadores]);
+    void cargarPublico();
+    api.me().then((r) => parchar({ sesion: r.sesion, sesionLista: true })).catch(() => parchar({ sesionLista: true }));
+  }, []);
+
+  // El personal recibe ventas, pedidos y reportes; se actualizan solos cada 30 s y al volver a la pestaña
+  const esPersonal = sesion?.tipo === 'trabajador';
+  useEffect(() => {
+    if (!esPersonal) { parchar({ panelListo: false }); return; }
+    void cargarPanel();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') { void cargarPanel(); void cargarPublico(); } }, 30_000);
+    const v = () => { if (document.visibilityState === 'visible') { void cargarPanel(); void cargarPublico(); } };
+    document.addEventListener('visibilitychange', v);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', v); };
+  }, [esPersonal]);
 
   const entrar = useCallback(async (id: string, clave: string): Promise<Resultado> => {
-    const ident = id.trim().toLowerCase();
-    if (!ident || !clave) return { error: 'Ingresa tu correo, DNI/RUC o usuario, y tu contraseña.' };
-    const hash = await hashClave(clave);
-    const t = trabajadores.find((x) => x.usuario.toLowerCase() === ident);
-    if (t) {
-      if (deBaja(t)) return { error: 'Este usuario fue dado de baja. Consulta con el administrador.' };
-      const ok = hash === t.password_hash || (t.password_hash === HASH_DEMO && clave === CLAVE_DEMO);
-      if (!ok) return { error: 'Usuario o contraseña incorrectos.' };
-      fijarCookieRol(t.rol); // antes de navegar al panel
-      setSesion({ tipo: 'trabajador', trabajador: sinHash(t) });
-      return { ruta: RUTA_INICIO[t.rol] };
-    }
-    const c = clientes.find((x) => x.correo.toLowerCase() === ident || x.documento === soloDigitos(ident));
-    if (!c || c.password_hash !== hash) return { error: 'Correo/documento o contraseña incorrectos. Si no tienes cuenta, regístrate.' };
-    fijarCookieRol(null);
-    setSesion({ tipo: 'cliente', cliente: sinHash(c) });
-    return { ruta: '/' };
-  }, [clientes, trabajadores, setSesion]);
+    if (!id.trim() || !clave) return { error: 'Ingresa tu correo, DNI/RUC o usuario, y tu contraseña.' };
+    try {
+      const r = await api.login(id, clave);
+      parchar({ sesion: r.sesion });
+      return { ruta: r.ruta };
+    } catch (e) { return { error: mensajeDe(e) }; }
+  }, []);
 
   const registrar = useCallback(async (d: DatosRegistro): Promise<Resultado> => {
-    const doc = soloDigitos(d.documento);
-    const error =
-      (!d.nombre.trim() ? (d.tipo === 'Minorista' ? 'Ingresa tu nombre completo.' : 'Ingresa la razón social del negocio.') : null) ??
-      (d.tipo === 'Minorista' ? validarDni(doc) : validarRuc(doc)) ??
-      validarCorreo(d.correo) ??
-      validarTelefono(d.telefono) ??
-      validarClave(d.clave) ??
-      (d.clave !== d.clave2 ? 'Las contraseñas no coinciden.' : null) ??
-      (clientes.some((x) => x.documento === doc) ? `Ya existe una cuenta con ese ${d.tipo === 'Minorista' ? 'DNI' : 'RUC'}.` : null) ??
-      (clientes.some((x) => x.correo.toLowerCase() === d.correo.trim().toLowerCase()) ? 'Ya existe una cuenta con ese correo.' : null);
-    if (error) return { error };
-    const cliente: Cliente = {
-      tipo: d.tipo, nombre: d.nombre.trim(), documento: doc, correo: d.correo.trim().toLowerCase(),
-      telefono: soloDigitos(d.telefono), direccion: d.direccion?.trim() || undefined,
-    };
-    const password_hash = await hashClave(d.clave);
-    setClientes((p) => [...p, { ...cliente, password_hash }]);
-    fijarCookieRol(null);
-    setSesion({ tipo: 'cliente', cliente });
-    return { ruta: '/' };
-  }, [clientes, setClientes, setSesion]);
+    try {
+      const r = await api.registro(d);
+      parchar({ sesion: r.sesion });
+      return { ruta: r.ruta };
+    } catch (e) { return { error: mensajeDe(e) }; }
+  }, []);
 
-  const salir = useCallback(() => { fijarCookieRol(null); setSesion(null); }, [setSesion]);
-  const auth = useMemo(() => ({ sesion, listo, entrar, registrar, salir }), [sesion, listo, entrar, registrar, salir]);
+  const salir = useCallback(() => {
+    parchar({ sesion: null, panelListo: false, ventas: [], detalles: [], pedidos: [], trabajadores: [], compras: [], camal: [] });
+    void api.logout().catch(() => undefined);
+  }, []);
+  const auth = useMemo(() => ({ sesion, listo: sesionLista, entrar, registrar, salir }), [sesion, sesionLista, entrar, registrar, salir]);
 
   const cart = useMemo<CartCtx>(() => ({
     lineas: carrito,
@@ -132,4 +96,3 @@ export const useCart = () => { const c = useContext(Cart); if (!c) throw new Err
 /** Precio según el tipo de cliente: mayorista usa precio_mayor_kg, el resto precio_menor_kg. */
 export const esMayorista = (sesion: Sesion) => sesion?.tipo === 'cliente' && sesion.cliente.tipo === 'Mayorista';
 export const precioPara = (p: Producto, sesion: Sesion) => (esMayorista(sesion) ? p.precio_mayor_kg : p.precio_menor_kg);
-export const productoPorId = (id: number) => productos.find((p) => p.id_producto === id);

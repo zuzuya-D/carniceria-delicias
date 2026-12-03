@@ -27,13 +27,14 @@ export default function Inventario() {
   const filas = todas.filter(({ p, s }) => (!filtro || estadoDe(s.stock_kilos) === filtro) && (!cat || p.categoria === cat));
   const kilos = todas.map((f) => f.s.stock_kilos);
 
-  const ajustar = (id_producto: number, nombre: string) => {
+  const ajustar = async (id_producto: number, nombre: string) => {
     const txt = add[id_producto] ?? '';
     const err = validarKg(txt, `Los kilos a añadir de ${nombre}`);
     if (err) return setMsg({ ok: false, t: err });
     const n = aNumero(txt);
     if (n > 2000) return setMsg({ ok: false, t: 'No se pueden añadir más de 2000 kg de una vez. Revisa la cantidad.' });
-    mover(idLocal, [{ id_producto, kilos: n }]);
+    const errSrv = await mover(idLocal, [{ id_producto, kilos: n }]);
+    if (errSrv) return setMsg({ ok: false, t: errSrv });
     setAdd((a) => ({ ...a, [id_producto]: '' }));
     setMsg({ ok: true, t: `Se añadieron ${kg(n)} de ${nombre}.` });
   };

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Titulo, Vacio } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
 import { TablaPedidos } from '@/components/TablaPedidos';
+import { mensajeDe } from '@/lib/api';
 import { locales, STOCK_BAJO_KG } from '@/lib/data';
 import { diaClave, kg, soles } from '@/lib/format';
 import { useConfig, useFlujoPedidos, useProductos, useStock, useVentas } from '@/lib/hooks';
@@ -20,8 +21,8 @@ interface Linea { id_producto: number; kg: number }
 export default function Operativo() {
   const { sesion } = useAuth(); const t = sesion?.tipo === 'trabajador' ? sesion.trabajador : null;
   const { ventas, registrar } = useVentas(); const { pedidos, avanzar } = useFlujoPedidos(t);
-  const { stockDe, mover, faltante } = useStock(); const [cfg] = useConfig(); const { productos } = useProductos();
-  const [lineas, setLineas] = useState<Linea[]>([]); const [prod, setProd] = useState(productos[0].id_producto); const [cant, setCant] = useState('1');
+  const { stockDe, faltante } = useStock(); const [cfg] = useConfig(); const { productos } = useProductos();
+  const [lineas, setLineas] = useState<Linea[]>([]); const [prod, setProd] = useState(productos[0]?.id_producto ?? 0); const [cant, setCant] = useState('1');
   const [pago, setPago] = useState<MedioPago>('Efectivo'); const [tipo, setTipo] = useState<TipoVenta>('Por Menor');
   const [entrega, setEntrega] = useState<TipoEntrega>('Mostrador');
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -48,14 +49,16 @@ export default function Operativo() {
     setMsg(null); setCant('1');
     setLineas((ls) => (ls.some((l) => l.id_producto === prod) ? ls.map((l) => (l.id_producto === prod ? { ...l, kg: redondear2(l.kg + n) } : l)) : [...ls, { id_producto: prod, kg: n }]));
   };
-  const cobrar = () => {
+  const cobrar = async () => {
     if (!lineas.length) return setMsg({ ok: false, t: 'Agrega al menos un producto.' });
     const err = faltante(t.id_local, lineas); // el stock pudo cambiar mientras tanto
     if (err) return setMsg({ ok: false, t: err });
-    const id = registrar({ id_local: t.id_local, id_trabajador: t.id_trabajador, fecha_hora: new Date().toISOString(), medio_pago: pago, tipo_entrega: entrega, tipo_venta: tipo, total_pagado: total },
-      lineas.map((l) => ({ id_producto: l.id_producto, cantidad_kg: l.kg, precio_unitario_kg: precio(l.id_producto) })));
-    mover(t.id_local, lineas.map((l) => ({ id_producto: l.id_producto, kilos: -l.kg })));
-    setMsg({ ok: true, t: `Venta V-${String(id).padStart(4, '0')} registrada por ${soles(total)}. Stock actualizado.` }); setLineas([]);
+    try {
+      // El servidor calcula el total con los precios del catálogo y descuenta el stock en la misma transacción
+      const id = await registrar({ id_local: t.id_local, medio_pago: pago, tipo_entrega: entrega, tipo_venta: tipo },
+        lineas.map((l) => ({ id_producto: l.id_producto, cantidad_kg: l.kg })));
+      setMsg({ ok: true, t: `Venta V-${String(id).padStart(4, '0')} registrada por ${soles(total)}. Stock actualizado.` }); setLineas([]);
+    } catch (e) { setMsg({ ok: false, t: mensajeDe(e) }); }
   };
 
   return (

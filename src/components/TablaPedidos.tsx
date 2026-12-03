@@ -9,15 +9,17 @@ import { Vacio } from './Shell';
 
 /** Tabla de pedidos web compartida por /admin/pedidos y /operario. */
 export function TablaPedidos({ pedidos, avanzar, tiempoMax, mostrarLocal = true, vacio }: {
-  pedidos: PedidoWeb[]; avanzar: (id: string) => string | null; tiempoMax: number; mostrarLocal?: boolean; vacio: string;
+  pedidos: PedidoWeb[]; avanzar: (id: string) => Promise<string | null>; tiempoMax: number; mostrarLocal?: boolean; vacio: string;
 }) {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null); const { productos } = useProductos();
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 30000); return () => clearInterval(i); }, []);
 
-  const accion = (p: PedidoWeb) => {
+  const [ocupado, setOcupado] = useState(false);
+  const accion = async (p: PedidoWeb) => {
+    if (ocupado) return;
     const sig = siguienteEstado(p);
-    const err = avanzar(p.id);
+    setOcupado(true); const err = await avanzar(p.id); setOcupado(false);
     const extra = sig === 'En preparación' ? ' Stock descontado del local.' : sig === 'Entregado' ? ' Venta registrada.' : '';
     setMsg(err ? { ok: false, t: err } : { ok: true, t: `Pedido ${p.id}: ${sig}.${extra}` });
   };

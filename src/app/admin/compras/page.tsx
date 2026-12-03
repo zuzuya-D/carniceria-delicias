@@ -8,21 +8,20 @@ import { useCompras } from '@/lib/hooks';
 import { sum } from '@/lib/stats';
 
 export default function Compras() {
-  const [{ compras, camal }, setC] = useCompras();
+  const [{ compras, camal }, registrar] = useCompras();
   const vacio = { fecha: HOY, cabezas: '', costo: '', camal: '', kilos: '' };
   const [f, setF] = useState(vacio); const [err, setErr] = useState('');
   const filas = compras.map((c) => ({ c, k: camal.find((x) => x.id_compra === c.id_compra) })).sort((a, b) => b.c.fecha_compra.localeCompare(a.c.fecha_compra));
   const inversion = sum(compras.map((c) => c.costo_total_ganado)) + sum(camal.map((k) => k.costo_servicio_camal));
   const kilos = sum(camal.map((k) => k.kilos_obtencion_total)); const cabezas = sum(compras.map((c) => c.cantidad_cabezas));
   const num = (s: string) => parseFloat(s.replace(',', '.'));
-  const guardar = (e: React.FormEvent) => {
+  const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     const cab = parseInt(f.cabezas, 10), costo = num(f.costo), cam = num(f.camal), kil = num(f.kilos);
     if (!f.fecha || !(cab > 0) || !(costo > 0) || !(cam >= 0) || !(kil > 0)) { setErr('Completa todos los campos con valores válidos (cabezas, costos y kilos mayores a 0).'); return; }
     setErr('');
-    setC((p) => { const id = Math.max(0, ...p.compras.map((x) => x.id_compra)) + 1; return {
-      compras: [...p.compras, { id_compra: id, fecha_compra: f.fecha, cantidad_cabezas: cab, costo_total_ganado: costo }],
-      camal: [...p.camal, { id_camal: Math.max(0, ...p.camal.map((x) => x.id_camal)) + 1, id_compra: id, costo_servicio_camal: cam, kilos_obtencion_total: kil }] }; });
+    const errSrv = await registrar({ fecha: f.fecha, cabezas: cab, costo, camal: cam, kilos: kil });
+    if (errSrv) { setErr(errSrv); return; }
     setF(vacio);
   };
   const campo = (k: keyof typeof f, et: string, type = 'text') => (<label className="text-xs text-neutral-400">{et}<input className="dk-input mt-1" type={type} inputMode={type === 'date' ? undefined : 'decimal'} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>);

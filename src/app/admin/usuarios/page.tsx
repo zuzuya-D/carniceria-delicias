@@ -3,12 +3,11 @@ import { useMemo, useState } from 'react';
 import { Icono } from '@/components/Icono';
 import { BotonExcel, SelectorPeriodo } from '@/components/Periodo';
 import { Titulo } from '@/components/Shell';
-import { hashClave } from '@/lib/crypto';
-import { locales } from '@/lib/data';
+import { HOY, locales } from '@/lib/data';
 import { descargarExcel } from '@/lib/excel';
 import { hojaDetalle, hojaEmpleados, hojaResumenEmpleados, hojaVentas, nombreArchivo, resumenPorEmpleado } from '@/lib/exportar';
 import { diaClave, fechaCorta, kg, soles } from '@/lib/format';
-import { deBaja, useProductos, useTrabajadores, useVentas } from '@/lib/hooks';
+import { accionTrabajador, crearTrabajador, deBaja, useProductos, useTrabajadores, useVentas } from '@/lib/hooks';
 import { MODULOS, PERMISOS, type Modulo } from '@/lib/permissions';
 import { useAuth } from '@/lib/providers';
 import { diasPeriodo, infoPeriodo, type Periodo } from '@/lib/stats';
@@ -24,7 +23,7 @@ type Accion = { id: string; tipo: 'baja' | 'eliminar' | 'reactivar' } | null;
 
 export default function Usuarios() {
   const { sesion } = useAuth(); const yo = sesion?.tipo === 'trabajador' ? sesion.trabajador.id_trabajador : '';
-  const [trabajadores, setTrabajadores] = useTrabajadores();
+  const [trabajadores] = useTrabajadores();
   const { ventas, detalles } = useVentas(); const { productos } = useProductos();
   const [f, setF] = useState(VACIO); const [msg, setMsg] = useState<Msg>(null);
   const [accion, setAccion] = useState<Accion>(null); const [nuevaClave, setNuevaClave] = useState('');
@@ -36,7 +35,7 @@ export default function Usuarios() {
   const lista = trabajadores.filter((t) => verBajas || !deBaja(t));
 
   // Ventas por empleado en el período elegido
-  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1)!, [ventas]);
+  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1) ?? HOY, [ventas]);
   const info = infoPeriodo(periodo);
   const vp = useMemo(() => { const d = new Set(diasPeriodo(hoy, periodo)); return ventas.filter((v) => d.has(diaClave(v.fecha_hora))); }, [ventas, hoy, periodo]);
   const detP = useMemo(() => { const ids = new Set(vp.map((v) => v.id_venta)); return detalles.filter((d) => ids.has(d.id_venta)); }, [vp, detalles]);
@@ -52,11 +51,8 @@ export default function Usuarios() {
       (trabajadores.some((t) => t.usuario.toLowerCase() === usuario) ? 'Ese usuario ya existe (también entre los dados de baja).' : null) ??
       validarClave(f.clave);
     if (error) return setMsg({ ok: false, t: error });
-    const password_hash = await hashClave(f.clave);
-    setTrabajadores((p) => [...p, {
-      id_trabajador: crypto.randomUUID?.() ?? `${Date.now().toString(16)}-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`,
-      id_local: f.id_local, nombres: f.nombres.trim(), telefono: soloDigitos(f.telefono), usuario, password_hash, rol: f.rol,
-    }]);
+    const errSrv = await crearTrabajador({ nombres: f.nombres.trim(), telefono: soloDigitos(f.telefono), usuario, clave: f.clave, rol: f.rol, id_local: f.id_local });
+    if (errSrv) return setMsg({ ok: false, t: errSrv });
     setF(VACIO); setMsg({ ok: true, t: `Trabajador "${usuario}" creado. Ya puede iniciar sesión.` });
   };
 
@@ -70,18 +66,20 @@ export default function Usuarios() {
     if (accion.tipo === 'reactivar') {
       const err = validarClave(nuevaClave);
       if (err) return setAviso({ ok: false, t: err });
-      const password_hash = await hashClave(nuevaClave);
-      setTrabajadores((p) => p.map((x) => (x.id_trabajador === t.id_trabajador ? { ...x, password_hash } : x)));
+      const errSrv = await accionTrabajador(t.id_trabajador, 'reactivar', nuevaClave);
+      if (errSrv) return setAviso({ ok: false, t: errSrv });
       setAviso({ ok: true, t: `${t.nombres} fue reactivado. Ya puede iniciar sesión con la nueva contraseña.` });
     } else {
       const b = bloqueo(t);
       if (b) { setAccion(null); return setAviso({ ok: false, t: b }); }
       if (accion.tipo === 'baja') {
-        setTrabajadores((p) => p.map((x) => (x.id_trabajador === t.id_trabajador ? { ...x, password_hash: `!${x.password_hash.replace(/^!+/, '')}` } : x)));
+        const errSrv = await accionTrabajador(t.id_trabajador, 'baja');
+        if (errSrv) { setAccion(null); return setAviso({ ok: false, t: errSrv }); }
         setAviso({ ok: true, t: `${t.nombres} fue dado de baja: ya no puede iniciar sesión. Sus ventas siguen en los reportes.` });
       } else {
         if (conVentas.has(t.id_trabajador)) { setAccion(null); return setAviso({ ok: false, t: `${t.nombres} tiene ventas registradas: no se puede eliminar (se perdería el historial). Usa "Dar de baja".` }); }
-        setTrabajadores((p) => p.filter((x) => x.id_trabajador !== t.id_trabajador));
+        const errSrv = await accionTrabajador(t.id_trabajador, 'eliminar');
+        if (errSrv) { setAccion(null); return setAviso({ ok: false, t: errSrv }); }
         setAviso({ ok: true, t: `${t.nombres} fue eliminado.` });
       }
     }

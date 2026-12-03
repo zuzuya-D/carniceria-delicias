@@ -5,7 +5,7 @@ import { useAuthModal } from '@/components/AuthModal';
 import { ProductoTile } from '@/components/ProductoTile';
 import { locales } from '@/lib/data';
 import { kg, soles } from '@/lib/format';
-import { useConfig, usePedidos, useProductos, useStock } from '@/lib/hooks';
+import { crearPedido, useConfig, useProductos, useStock } from '@/lib/hooks';
 import { esMayorista, precioPara, useAuth, useCart } from '@/lib/providers';
 import type { MedioPago, TipoEntrega } from '@/lib/types';
 import { redondear2 } from '@/lib/validacion';
@@ -14,7 +14,7 @@ import { Icono } from '@/components/Icono';
 export default function Carrito() {
   const { abrir } = useAuthModal();
   const { sesion } = useAuth(); const { lineas, cambiar, quitar, vaciar } = useCart();
-  const [, setPedidos] = usePedidos(); const [cfg] = useConfig(); const { stockDe, faltante } = useStock(); const { porId } = useProductos();
+  const [cfg] = useConfig(); const [enviando, setEnviando] = useState(false); const { stockDe, faltante } = useStock(); const { porId } = useProductos();
   const [idLocal, setIdLocal] = useState(1); const [entrega, setEntrega] = useState<TipoEntrega>('Mostrador');
   const [pago, setPago] = useState<MedioPago>('Efectivo'); const [dir, setDir] = useState(''); const [error, setError] = useState('');
   const [hecho, setHecho] = useState('');
@@ -33,7 +33,8 @@ export default function Carrito() {
   const kilos = filas.reduce((s, f) => s + f.l.kg, 0);
   const pagos = (['Efectivo', 'Yape'] as MedioPago[]).filter((m) => (m === 'Yape' ? cfg.yape : cfg.efectivo));
 
-  const pedir = () => {
+  const pedir = async () => {
+    if (enviando) return;
     setError('');
     if (!cfg.ventaOnline) return setError('La venta en línea está desactivada por ahora. Visítanos en el local.');
     if (!filas.length) return setError('Tu carrito está vacío.');
@@ -45,14 +46,14 @@ export default function Carrito() {
     if (entrega === 'Delivery' && dir.trim().length < 5) return setError('Escribe la dirección de entrega (calle, número y referencia).');
     if (!sesion) { abrir('login'); return; } // al iniciar sesión se queda en el carrito
     if (sesion.tipo !== 'cliente') return setError('Para hacer pedidos entra con una cuenta de cliente (el personal registra ventas en el panel operativo).');
-    const c = sesion.cliente;
-    const id = `PD-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
-    setPedidos((p) => [{
-      id, fecha_hora: new Date().toISOString(), cliente: c.nombre, documento: c.documento, telefono: c.telefono, id_local: idLocal,
-      tipo_entrega: entrega, direccion: entrega === 'Delivery' ? dir.trim() : undefined, medio_pago: pago,
-      tipo_venta: c.tipo === 'Mayorista' ? 'Por Mayor' : 'Por Menor',
-      items: filas.map((f) => ({ id_producto: f.p.id_producto, cantidad_kg: f.l.kg, precio_unitario_kg: f.precio })), total, estado: 'Pendiente',
-    }, ...p]);
+    setEnviando(true);
+    const r = await crearPedido({
+      id_local: idLocal, tipo_entrega: entrega, direccion: entrega === 'Delivery' ? dir.trim() : undefined, medio_pago: pago,
+      items: filas.map((f) => ({ id_producto: f.p.id_producto, cantidad_kg: f.l.kg })),
+    });
+    setEnviando(false);
+    if ('error' in r) return setError(r.error);
+    const id = r.id;
     vaciar(); setHecho(id);
   };
 

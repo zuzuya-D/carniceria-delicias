@@ -1,57 +1,61 @@
-// Cliente de la futura API Express (aún NO se usa: el frontend funciona con localStorage).
-// Para conectar el backend: define NEXT_PUBLIC_API_URL y cambia el cuerpo de cada hook de
-// src/lib/hooks.tsx (y entrar/registrar de providers.tsx) por estas llamadas.
-import type {
-  CompraGanado, DetalleVenta, Local, ProcesoCamal, Producto, Rol, StockInventario, Trabajador, Venta,
-} from './types';
-
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
+// Cliente de la API (rutas /api de este mismo proyecto Next.js, que hablan con Supabase).
+// La sesión viaja en una cookie httpOnly: el navegador nunca ve el token ni las contraseñas.
+import type { Cliente, DetalleVenta, MedioPago, PedidoWeb, Producto, Rol, StockInventario, TipoEntrega, TipoVenta, Trabajador, TrabajadorFila } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-let token: string | null = null; // JWT devuelto por /api/auth/login
-export const setToken = (t: string | null) => { token = t; };
-
-async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_URL}${ruta}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
-  });
+export async function pedir<T>(ruta: string, init: RequestInit & { cuerpo?: unknown } = {}): Promise<T> {
+  const { cuerpo, ...resto } = init;
+  let res: Response;
+  try {
+    res = await fetch(ruta, {
+      cache: 'no-store', ...resto,
+      headers: { ...(cuerpo !== undefined ? { 'Content-Type': 'application/json' } : {}), ...resto.headers },
+      body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+    });
+  } catch { throw new ApiError(0, 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.'); }
   if (!res.ok) {
-    const cuerpo = (await res.json().catch(() => null)) as { mensaje?: string } | null;
-    throw new ApiError(res.status, cuerpo?.mensaje ?? `Error ${res.status}`);
+    const c = (await res.json().catch(() => null)) as { mensaje?: string } | null;
+    throw new ApiError(res.status, c?.mensaje ?? `Error ${res.status}`);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
-const json = (body: unknown) => JSON.stringify(body);
+
+/** Convierte un error de la API en un mensaje para mostrar. */
+export const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Ocurrió un error inesperado.');
+
+export type SesionApi = { tipo: 'trabajador'; trabajador: Trabajador } | { tipo: 'cliente'; cliente: Cliente };
+export interface DatosPublicos {
+  locales: { id_local: number; nombre_local: string; direccion: string }[]; productos: Producto[]; fotos: Record<number, string>;
+  stock: StockInventario[]; config: { ventaOnline: boolean; delivery: boolean; yape: boolean; efectivo: boolean; tiempoMax: number };
+}
+export interface DatosPanel {
+  ventas: import('./types').Venta[]; detalles: DetalleVenta[]; trabajadores: TrabajadorFila[]; pedidos: PedidoWeb[];
+  compras: import('./types').CompraGanado[]; camal: import('./types').ProcesoCamal[];
+}
 
 export const api = {
-  // Autenticación (JWT + bcrypt en el servidor)
-  login: (usuario: string, clave: string) =>
-    pedir<{ token: string; trabajador: Trabajador }>('/api/auth/login', { method: 'POST', body: json({ usuario, clave }) }),
-
-  // Catálogo e inventario
-  locales: () => pedir<Local[]>('/api/locales'),
-  productos: () => pedir<Producto[]>('/api/productos'),
-  stock: (id_local?: number) => pedir<StockInventario[]>(`/api/stock${id_local ? `?id_local=${id_local}` : ''}`),
-  ajustarStock: (id_stock: number, kilos: number) =>
-    pedir<StockInventario>(`/api/stock/${id_stock}`, { method: 'PATCH', body: json({ kilos }) }),
-
-  // Ventas (venta + detalle_venta en una transacción que también descuenta stock_inventario)
-  ventas: (q: { desde?: string; hasta?: string; id_local?: number; tipo_venta?: string } = {}) =>
-    pedir<{ ventas: Venta[]; detalles: DetalleVenta[] }>(`/api/ventas?${new URLSearchParams(q as Record<string, string>)}`),
-  registrarVenta: (venta: Omit<Venta, 'id_venta' | 'fecha_hora'>, detalles: Omit<DetalleVenta, 'id_detalle' | 'id_venta'>[]) =>
-    pedir<Venta>('/api/ventas', { method: 'POST', body: json({ venta, detalles }) }),
-
-  // Compras de ganado y camal
-  compras: () => pedir<{ compras: CompraGanado[]; camal: ProcesoCamal[] }>('/api/compras'),
-  registrarCompra: (compra: Omit<CompraGanado, 'id_compra'>, camal: Omit<ProcesoCamal, 'id_camal' | 'id_compra'>) =>
-    pedir<{ compra: CompraGanado; camal: ProcesoCamal }>('/api/compras', { method: 'POST', body: json({ compra, camal }) }),
-
-  // Usuarios (solo administrador)
-  trabajadores: () => pedir<Trabajador[]>('/api/trabajadores'),
-  crearTrabajador: (t: Omit<Trabajador, 'id_trabajador'> & { clave: string; rol: Rol }) =>
-    pedir<Trabajador>('/api/trabajadores', { method: 'POST', body: json(t) }),
+  me: () => pedir<{ sesion: SesionApi | null }>('/api/auth/me'),
+  login: (identificador: string, clave: string) => pedir<{ sesion: SesionApi; ruta: string }>('/api/auth/login', { method: 'POST', cuerpo: { identificador, clave } }),
+  registro: (d: unknown) => pedir<{ sesion: SesionApi; ruta: string }>('/api/auth/registro', { method: 'POST', cuerpo: d }),
+  logout: () => pedir<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
+  publico: () => pedir<DatosPublicos>('/api/publico'),
+  panel: () => pedir<DatosPanel>('/api/panel'),
+  registrarVenta: (b: { id_local: number; medio_pago: MedioPago; tipo_entrega: TipoEntrega; tipo_venta: TipoVenta; detalles: { id_producto: number; cantidad_kg: number }[] }) =>
+    pedir<{ id_venta: number; total: number }>('/api/ventas', { method: 'POST', cuerpo: b }),
+  moverStock: (id_local: number, cambios: { id_producto: number; kilos: number }[]) =>
+    pedir<StockInventario[]>('/api/stock', { method: 'PATCH', cuerpo: { id_local, cambios } }),
+  crearProducto: (p: Omit<Producto, 'id_producto'>) => pedir<Producto>('/api/productos', { method: 'POST', cuerpo: p }),
+  precios: (id: number, precio_mayor_kg: number, precio_menor_kg: number) => pedir<void>(`/api/productos/${id}`, { method: 'PATCH', cuerpo: { precio_mayor_kg, precio_menor_kg } }),
+  eliminarProducto: (id: number) => pedir<void>(`/api/productos/${id}`, { method: 'DELETE' }),
+  foto: (id: number, foto: string | null) => pedir<void>(`/api/productos/${id}/foto`, { method: 'PUT', cuerpo: { foto } }),
+  crearCompra: (d: { fecha: string; cabezas: number; costo: number; camal: number; kilos: number }) => pedir<unknown>('/api/compras', { method: 'POST', cuerpo: d }),
+  crearTrabajador: (d: { nombres: string; telefono: string; usuario: string; clave: string; rol: Rol; id_local: number }) => pedir<TrabajadorFila>('/api/trabajadores', { method: 'POST', cuerpo: d }),
+  accionTrabajador: (id: string, accion: 'baja' | 'reactivar' | 'eliminar', clave?: string) => pedir<void>(`/api/trabajadores/${id}`, { method: 'POST', cuerpo: { accion, clave } }),
+  crearPedido: (b: { id_local: number; tipo_entrega: TipoEntrega; direccion?: string; medio_pago: MedioPago; items: { id_producto: number; cantidad_kg: number }[] }) =>
+    pedir<PedidoWeb>('/api/pedidos', { method: 'POST', cuerpo: b }),
+  avanzarPedido: (id: string) => pedir<PedidoWeb>(`/api/pedidos/${encodeURIComponent(id)}/avanzar`, { method: 'POST' }),
+  guardarConfig: (c: unknown) => pedir<unknown>('/api/configuracion', { method: 'PUT', cuerpo: c }),
 };

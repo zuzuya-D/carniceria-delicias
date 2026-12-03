@@ -5,7 +5,7 @@ import { AreaChart, BarraH } from '@/components/Charts';
 import { BotonExcel, SelectorPeriodo } from '@/components/Periodo';
 import { Titulo, Vacio } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
-import { locales, STOCK_BAJO_KG } from '@/lib/data';
+import { HOY, locales, STOCK_BAJO_KG } from '@/lib/data';
 import { descargarExcel } from '@/lib/excel';
 import { hojaResumenEmpleados, hojaVentas, nombreArchivo, resumenPorEmpleado } from '@/lib/exportar';
 import { diaClave, fechaCorta, kg, soles } from '@/lib/format';
@@ -17,7 +17,7 @@ export default function Panel() {
   const [trabajadores] = useTrabajadores(); const [{ compras, camal }] = useCompras();
   const [periodo, setPeriodo] = useState<Periodo>('semana');
   const info = infoPeriodo(periodo);
-  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1)!, [ventas]);
+  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1) ?? HOY, [ventas]);
   const dias = useMemo(() => new Set(diasPeriodo(hoy, periodo)), [hoy, periodo]);
   const vp = useMemo(() => ventas.filter((v) => dias.has(diaClave(v.fecha_hora))), [ventas, dias]);
   const idsP = useMemo(() => new Set(vp.map((v) => v.id_venta)), [vp]);

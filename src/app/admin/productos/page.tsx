@@ -39,7 +39,7 @@ function BotonFoto({ id, texto, disabled, onArchivo }: { id: string; texto: stri
 
 /* ------------------------------ Nuevo producto ------------------------------ */
 function NuevoProducto({ onCerrar }: { onCerrar: () => void }) {
-  const { productos, categorias, agregar, ponerFoto } = useProductos();
+  const { productos, categorias, agregar } = useProductos();
   const [f, setF] = useState({ nombre: '', categoria: '', menor: '', mayor: '' });
   const [foto, setFoto] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
@@ -53,8 +53,9 @@ function NuevoProducto({ onCerrar }: { onCerrar: () => void }) {
     finally { setProcesando(false); }
   };
 
-  const crear = (e: React.FormEvent) => {
+  const crear = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (procesando) return;
     const nombre = f.nombre.trim().replace(/\s+/g, ' '); const categoria = f.categoria.trim().replace(/\s+/g, ' ');
     const err =
       (nombre.length < 3 ? 'Escribe el nombre del corte (mínimo 3 letras).' : null) ??
@@ -65,10 +66,13 @@ function NuevoProducto({ onCerrar }: { onCerrar: () => void }) {
       errorPrecios(f.menor, f.mayor);
     if (err) return setMsg({ ok: false, t: err });
     const cat = categorias.find((c) => c.toLowerCase() === categoria.toLowerCase()) ?? categoria;
-    const id = agregar({ nombre_corte: nombre, categoria: cat, precio_menor_kg: aNumero(f.menor), precio_mayor_kg: aNumero(f.mayor) });
-    const errFoto = foto ? ponerFoto(id, foto) : null;
+    setProcesando(true);
+    const errServidor = await agregar({ nombre_corte: nombre, categoria: cat, precio_menor_kg: aNumero(f.menor), precio_mayor_kg: aNumero(f.mayor) }, foto);
+    setProcesando(false);
+    if (errServidor?.startsWith('El producto se creó')) { setF({ nombre: '', categoria: '', menor: '', mayor: '' }); setFoto(null); return setMsg({ ok: false, t: errServidor }); }
+    if (errServidor) return setMsg({ ok: false, t: errServidor });
     setF({ nombre: '', categoria: '', menor: '', mayor: '' }); setFoto(null);
-    setMsg({ ok: true, t: `"${nombre}" agregado a la tienda con stock 0 kg en ambos locales. Añade stock en Inventario.${errFoto ? ` ${errFoto}` : ''}` });
+    setMsg({ ok: true, t: `"${nombre}" agregado a la tienda con stock 0 kg en ambos locales. Añade stock en Inventario.` });
   };
 
   return (
@@ -110,25 +114,26 @@ function FilaProducto({ p, foto, esAdmin, onEliminado }: { p: Producto; foto?: s
   const [confirmar, setConfirmar] = useState(false);
   const cambiado = aNumero(menor) !== p.precio_menor_kg || aNumero(mayor) !== p.precio_mayor_kg;
 
-  const guardar = (e: React.FormEvent) => {
+  const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     const err = errorPrecios(menor, mayor);
     if (err) return setMsg({ ok: false, t: err });
-    actualizarPrecios(p.id_producto, aNumero(mayor), aNumero(menor));
+    const errSrv = await actualizarPrecios(p.id_producto, aNumero(mayor), aNumero(menor));
+    if (errSrv) return setMsg({ ok: false, t: errSrv });
     setMenor(aNumero(menor).toFixed(2)); setMayor(aNumero(mayor).toFixed(2));
     setMsg({ ok: true, t: `Precios guardados: ${soles(aNumero(menor))} por menor y ${soles(aNumero(mayor))} por mayor.` });
   };
   const subir = async (archivo: File) => {
     setSubiendo(true); setMsg(null);
     try {
-      const err = ponerFoto(p.id_producto, await comprimirImagen(archivo));
+      const err = await ponerFoto(p.id_producto, await comprimirImagen(archivo));
       setMsg(err ? { ok: false, t: err } : { ok: true, t: 'Foto actualizada. Ya se ve en la tienda.' });
     } catch (x) {
       setMsg({ ok: false, t: x instanceof Error ? x.message : 'No se pudo cargar la imagen.' });
     } finally { setSubiendo(false); }
   };
-  const borrar = () => {
-    const err = eliminar(p.id_producto);
+  const borrar = async () => {
+    const err = await eliminar(p.id_producto);
     setConfirmar(false);
     if (err) setMsg({ ok: false, t: err }); else onEliminado(`"${p.nombre_corte}" fue eliminado de la tienda y del inventario.`);
   };
@@ -154,7 +159,7 @@ function FilaProducto({ p, foto, esAdmin, onEliminado }: { p: Producto; foto?: s
         </form>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <BotonFoto id={`foto-${p.id_producto}`} texto={subiendo ? 'Procesando…' : foto ? 'Cambiar foto' : 'Subir foto'} disabled={subiendo} onArchivo={subir} />
-          {foto && <button type="button" className="dk-btn-ghost" onClick={() => { ponerFoto(p.id_producto, null); setMsg({ ok: true, t: 'Foto quitada.' }); }}>Quitar foto</button>}
+          {foto && <button type="button" className="dk-btn-ghost" onClick={async () => { const e = await ponerFoto(p.id_producto, null); setMsg(e ? { ok: false, t: e } : { ok: true, t: 'Foto quitada.' }); }}>Quitar foto</button>}
           <span className="text-xs text-neutral-400">JPG, PNG o WEBP · hasta {MAX_MB} MB</span>
           {esAdmin && (confirmar ? (
             <span className="ml-auto flex items-center gap-2" role="group" aria-label={`Confirmar eliminación de ${p.nombre_corte}`}>

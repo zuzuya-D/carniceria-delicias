@@ -1,16 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { COOKIE_ROL, MODULOS, PERMISOS, RUTA_INICIO, type Modulo } from '@/lib/permissions';
+import { MODULOS, PERMISOS, RUTA_INICIO, type Modulo } from '@/lib/permissions';
+import { COOKIE_TOKEN, verificar } from '@/lib/server/sesion';
 import type { Rol } from '@/lib/types';
 
 // Bloquea los paneles en el servidor, antes de mostrar la página.
-// Sin sesión de personal → /login. Con un rol sin permiso → su panel de inicio.
-// NOTA: en modo demostración la cookie la escribe el navegador (providers.tsx);
-// con el backend será un JWT en cookie httpOnly verificado aquí.
+// Sin sesión de personal válida → /login. Con un rol sin permiso → su panel de inicio.
+// La cookie es un JWT firmado (httpOnly): no se puede falsificar desde el navegador.
+// Además, cada ruta /api vuelve a comprobar el permiso por su cuenta.
 const ROLES: Rol[] = ['administrador', 'vendedor', 'operario'];
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  const rol = req.cookies.get(COOKIE_ROL)?.value as Rol | undefined;
+  const claims = await verificar(req.cookies.get(COOKIE_TOKEN)?.value).catch(() => null);
+  const rol = claims?.rol as Rol | undefined;
 
   if (!rol || !ROLES.includes(rol)) {
     const url = new URL('/login', req.url);

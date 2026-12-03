@@ -183,3 +183,21 @@ hoy el frontend resuelve con datos que solo viven en `localStorage`:
   cambió en ese mismo navegador. Con la base de datos real se actualizará `producto` y lo verán todos.
 - Los precios, el stock y las ventas son **datos de ejemplo** (12 meses de ventas y compras generadas), no los
   reales del negocio.
+
+---
+
+## Conexión con Supabase (datos reales)
+
+La app ya no usa `localStorage` para los datos del negocio. Todo se guarda en Supabase (PostgreSQL) a través de
+las rutas `/api` de este mismo proyecto Next.js (carpeta `src/app/api`, lógica en `src/lib/server`).
+
+| Variable de entorno | Para qué |
+|---|---|
+| `DATABASE_URL` | Cadena de conexión de Supabase (**Transaction pooler**, puerto 6543) con tu contraseña |
+| `JWT_SECRET` | Clave para firmar la sesión (mínimo 16 caracteres) |
+
+- **Sesión:** cookie `httpOnly` con un JWT de 12 h; contraseñas con bcrypt. El middleware y cada ruta `/api` validan el rol.
+- **Tablas:** `local, trabajador, producto, stock_inventario, compra_ganado, proceso_camal, venta, detalle_venta, cliente, gasto,
+  movimiento_inventario, registro_capital, cuenta_cliente, pedido_web, configuracion`.
+- **Cargar el Excel:** `node database/cargar_excel.js "C:\ruta\excelFinalCarneceria.xlsx"` (con `DATABASE_URL` definida). Los datos no pasan por GitHub.
+- **Pruebas:** `npx tsx pruebas/servicio.test.ts` (lógica de negocio sobre PostgreSQL en memoria).

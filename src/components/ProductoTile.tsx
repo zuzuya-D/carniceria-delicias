@@ -3,6 +3,7 @@ import { useProductos } from '@/lib/hooks';
 import type { Producto } from '@/lib/types';
 
 const TONOS: Record<string, string> = {
+  'Cortes de carne': 'from-red-700 to-red-900', 'Vísceras y derivados': 'from-fuchsia-800 to-red-900', 'Productos preparados': 'from-amber-600 to-red-800',
   Vacuno: 'from-red-700 to-red-900', Molidos: 'from-rose-600 to-red-800', Embutidos: 'from-orange-500 to-red-700',
   Menudencia: 'from-fuchsia-800 to-red-900', Preparados: 'from-amber-600 to-red-800',
 };

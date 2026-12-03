@@ -4,7 +4,7 @@ import { BarrasAgrupadas, Dona } from '@/components/Charts';
 import { BotonExcel, SelectorPeriodo } from '@/components/Periodo';
 import { Titulo } from '@/components/Shell';
 import { StatCard } from '@/components/StatCard';
-import { locales } from '@/lib/data';
+import { HOY, locales } from '@/lib/data';
 import { descargarExcel } from '@/lib/excel';
 import { hojaDetalle, hojaResumenEmpleados, hojaVentas, nombreArchivo, resumenPorEmpleado } from '@/lib/exportar';
 import { diaClave, fechaCorta, kg, soles } from '@/lib/format';
@@ -18,7 +18,7 @@ export default function Reportes() {
   const [trabajadores] = useTrabajadores();
   const [periodo, setPeriodo] = useState<Periodo>('mes');
   const info = infoPeriodo(periodo);
-  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1)!, [ventas]);
+  const hoy = useMemo(() => ventas.map((v) => diaClave(v.fecha_hora)).sort().at(-1) ?? HOY, [ventas]);
   const titulo = periodo === 'semana' ? 'por día' : periodo === 'mes' ? 'por semana' : 'por mes';
 
   // Ingresos (ventas) y egresos (compra de ganado + servicio de camal) por grupo del período

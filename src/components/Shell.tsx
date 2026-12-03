@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { puede, RUTA_INICIO, type Modulo } from '@/lib/permissions';
 import { useAuth } from '@/lib/providers';
+import { useStore } from '@/lib/store';
 import { Icono, type NombreIcono } from './Icono';
 import { Logo } from './Logo';
 
@@ -20,7 +21,7 @@ const ITEMS: { href: string; texto: string; icono: NombreIcono; modulo: Modulo }
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { sesion, listo, salir } = useAuth(); const router = useRouter(); const ruta = usePathname();
+  const { sesion, listo, salir } = useAuth(); const router = useRouter(); const ruta = usePathname(); const { panelListo, publicoListo, errorCarga } = useStore();
   const t = sesion?.tipo === 'trabajador' ? sesion.trabajador : null;
   const actual = ITEMS.find((i) => (i.href === '/admin' ? ruta === '/admin' : ruta.startsWith(i.href)));
   const permitido = !!t && (ruta.startsWith('/operario') || (actual ? puede(t.rol, actual.modulo) : false));
@@ -31,7 +32,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     else if (!permitido) router.replace(RUTA_INICIO[t.rol]);
   }, [listo, t, permitido, router, ruta]);
 
-  if (!listo || !t || !permitido) return <div className="grid min-h-screen place-items-center bg-ink text-neutral-300" role="status">Cargando…</div>;
+  if (!listo || !t || !permitido || !panelListo || !publicoListo) return <div className="grid min-h-screen place-items-center bg-ink px-4 text-center text-neutral-300" role="status">{errorCarga ? `No se pudieron cargar los datos: ${errorCarga}` : 'Cargando datos…'}</div>;
   const menu = [
     ...(t.rol !== 'administrador' ? [{ href: '/operario', texto: 'Panel Operativo', icono: 'panel' as NombreIcono, modulo: 'pedidos' as Modulo }] : []),
     ...ITEMS.filter((i) => puede(t.rol, i.modulo)),
