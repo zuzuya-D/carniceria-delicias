@@ -51,7 +51,7 @@ export default function Panel() {
 
   return (
     <>
-      <Titulo t="Panel de Control General" s={`${info.texto} · ${info.detalle} (datos de demostración)`} />
+      <Titulo t="Panel de Control General" s={`${info.texto} · ${info.detalle}`} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SelectorPeriodo valor={periodo} onChange={setPeriodo} />
         <span className="ml-auto"><BotonExcel onClick={exportar} texto="Descargar resumen en Excel" /></span>

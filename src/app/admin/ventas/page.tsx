@@ -41,7 +41,7 @@ export default function Ventas() {
 
   return (
     <>
-      <Titulo t="Análisis Detallado de Ventas" s={`${info.texto} · ${info.detalle} · datos de demostración`} />
+      <Titulo t="Análisis Detallado de Ventas" s={`${info.texto} · ${info.detalle}`} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SelectorPeriodo valor={periodo} onChange={setPeriodo} />
         <select aria-label="Local" className="dk-input !w-auto" value={local} onChange={(e) => setLocal(+e.target.value)}><option value={0}>Todos los locales</option>{locales.map((l) => <option key={l.id_local} value={l.id_local}>{l.nombre_local}</option>)}</select>

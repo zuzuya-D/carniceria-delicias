@@ -65,7 +65,7 @@ async function leer() {
     detalle: det.map(d => ({ id: d[0], venta: d[1], prod: d[2], kg: num(d[3]), precio: num(d[4]) })),
     gasto: filas('Gasto').map(r => ({ id: r[0], local: r[1], desc: r[2], f: dia(r[3]), monto: num(r[4]) })),
     mov: filas('MovimientoInventario').map(r => ({ id: r[0], prod: r[1], local: r[2], tipo: r[3], kg: num(r[4]), f: hora(r[5]) })),
-    capital: filas('RegistroCapital').map(r => ({ id: r[0], semana: r[1], periodo: r[2], ganados: r[3], capital: num(r[4]), gan: num(r[5]), inicio: dia(r[6]), compras: num(r[7]), gastos: num(r[8]), ingresos: num(r[9]), real: num(r[10]), enrango: r[11] === 'SÍ' }))
+    capital: filas('RegistroCapital').filter(r => Number.isInteger(r[0])).map(r => ({ id: r[0], semana: r[1], periodo: r[2], ganados: r[3], capital: num(r[4]), gan: num(r[5]), inicio: dia(r[6]), compras: num(r[7]), gastos: num(r[8]), ingresos: num(r[9]), real: num(r[10]), enrango: r[11] === 'SÍ' }))
   };
 }
 
@@ -109,8 +109,9 @@ const SEQ = [['producto', 'id_producto'], ['stock_inventario', 'id_stock'], ['co
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
-    // Vacía solo los datos de negocio; conserva locales y el usuario admin
-    await c.query('TRUNCATE detalle_venta, venta, movimiento_inventario, gasto, registro_capital, cliente, stock_inventario, proceso_camal, compra_ganado, producto RESTART IDENTITY CASCADE');
+    // Vacía solo los datos de negocio; conserva locales y el usuario admin.
+    // (Sin RESTART IDENTITY: el usuario de la app no es dueño de las secuencias; al final se ajustan con setval.)
+    await c.query('TRUNCATE detalle_venta, venta, movimiento_inventario, gasto, registro_capital, cliente, stock_inventario, proceso_camal, compra_ganado, producto CASCADE');
     await c.query("DELETE FROM trabajador WHERE usuario <> 'admin'");
     for (const t of ORDEN) {
       const lote = (t === 'venta' || t === 'detalle' || t === 'mov') ? 1000 : 5000;
