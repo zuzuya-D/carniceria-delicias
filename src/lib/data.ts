@@ -51,23 +51,26 @@ export const stockInicial: StockInventario[] = locales.flatMap((l, li) =>
 );
 export const STOCK_BAJO_KG = 15;
 
-export const comprasInicial: CompraGanado[] = [
-  { id_compra: 1, fecha_compra: '2026-10-26', cantidad_cabezas: 4, costo_total_ganado: 6420 },
-  { id_compra: 2, fecha_compra: '2026-10-29', cantidad_cabezas: 4, costo_total_ganado: 6500 },
-  { id_compra: 3, fecha_compra: '2026-11-02', cantidad_cabezas: 3, costo_total_ganado: 4890 },
-  { id_compra: 4, fecha_compra: '2026-11-05', cantidad_cabezas: 4, costo_total_ganado: 6540 },
-  { id_compra: 5, fecha_compra: '2026-11-09', cantidad_cabezas: 4, costo_total_ganado: 6480 },
-  { id_compra: 6, fecha_compra: '2026-11-12', cantidad_cabezas: 4, costo_total_ganado: 6600 },
-  { id_compra: 7, fecha_compra: '2026-11-16', cantidad_cabezas: 3, costo_total_ganado: 4950 },
-  { id_compra: 8, fecha_compra: '2026-11-19', cantidad_cabezas: 4, costo_total_ganado: 6560 },
-];
+// Compras de ganado de los últimos 12 meses (una cada 3 o 4 días), con semilla fija
+export const comprasInicial: CompraGanado[] = (() => {
+  const lista: CompraGanado[] = [];
+  const base = new Date(`${HOY}T12:00:00-05:00`).getTime();
+  let id = 1;
+  for (let d = 362; d >= 2; d -= (id % 2 ? 3 : 4)) {
+    const fecha = new Date(base - d * 86400000).toISOString().slice(0, 10);
+    const cabezas = id % 4 === 0 ? 3 : 4;
+    lista.push({ id_compra: id, fecha_compra: fecha, cantidad_cabezas: cabezas, costo_total_ganado: cabezas * (1580 + ((id * 37) % 90)) });
+    id++;
+  }
+  return lista;
+})();
 export const camalInicial: ProcesoCamal[] = comprasInicial.map((c, i) => ({
   id_camal: i + 1, id_compra: c.id_compra,
   costo_servicio_camal: c.cantidad_cabezas * 88,
   kilos_obtencion_total: Math.round(c.cantidad_cabezas * (158 + (i % 3) * 4)),
 }));
 
-// ---- Ventas de demostración (últimos 30 días hasta HOY), generadas con semilla fija ----
+// ---- Ventas de demostración (últimos 12 meses hasta HOY), generadas con semilla fija ----
 function rng(seed: number) {
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -84,10 +87,12 @@ export function generarVentas(): { ventas: Venta[]; detalles: DetalleVenta[] } {
   const bolsa = peso.flatMap((w, i) => Array(w).fill(i));
   const vendedores = trabajadores.filter((t) => t.rol === 'vendedor'); // solo vendedores registran ventas de mostrador
   let idv = 1, idd = 1;
-  for (let d = 29; d >= 0; d--) {
+  for (let d = 364; d >= 0; d--) {
     const fecha = new Date(base - d * 86400000);
     const dow = new Date(fecha.getTime() + 5 * 3600000).getUTCDay(); // 0 dom, 6 sáb
-    const n = Math.round((dow === 0 || dow === 6 ? 14 : 8) + r() * 4);
+    const mes = new Date(fecha.getTime() + 5 * 3600000).getUTCMonth();
+    const temporada = mes === 11 || mes === 6 ? 1.3 : mes === 1 || mes === 2 ? 0.85 : 1; // diciembre y julio (fiestas) suben
+    const n = Math.round(((dow === 0 || dow === 6 ? 14 : 8) + r() * 4) * temporada);
     for (let k = 0; k < n; k++) {
       const trab = vendedores[Math.floor(r() * vendedores.length)];
       const mayor = r() < 0.18;

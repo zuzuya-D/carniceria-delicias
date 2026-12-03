@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { hashClave } from './crypto';
 import { CLAVE_DEMO, HASH_DEMO, productos } from './data';
-import { useClientes, useTrabajadores } from './hooks';
+import { deBaja, useClientes, useTrabajadores } from './hooks';
 import { COOKIE_ROL, RUTA_INICIO } from './permissions';
 import { usePersisted } from './storage';
 import type { Cliente, Producto, Trabajador } from './types';
@@ -51,8 +51,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (!listo) return;
     if (sesion?.tipo === 'trabajador') {
       if (!document.cookie.split('; ').some((c) => c.startsWith(`${COOKIE_ROL}=`))) setSesion(null);
+      // Dado de baja o eliminado por el administrador: se cierra su sesión
+      const actual = trabajadores.find((x) => x.id_trabajador === sesion.trabajador.id_trabajador);
+      if (!actual || deBaja(actual)) { fijarCookieRol(null); setSesion(null); }
     } else fijarCookieRol(null);
-  }, [sesion, listo, setSesion]);
+  }, [sesion, listo, setSesion, trabajadores]);
 
   const entrar = useCallback(async (id: string, clave: string): Promise<Resultado> => {
     const ident = id.trim().toLowerCase();
@@ -60,6 +63,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const hash = await hashClave(clave);
     const t = trabajadores.find((x) => x.usuario.toLowerCase() === ident);
     if (t) {
+      if (deBaja(t)) return { error: 'Este usuario fue dado de baja. Consulta con el administrador.' };
       const ok = hash === t.password_hash || (t.password_hash === HASH_DEMO && clave === CLAVE_DEMO);
       if (!ok) return { error: 'Usuario o contraseña incorrectos.' };
       fijarCookieRol(t.rol); // antes de navegar al panel

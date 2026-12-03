@@ -118,6 +118,9 @@ export const useCompras = () => usePersisted<{ compras: CompraGanado[]; camal: P
 /** GET/POST/PATCH /api/pedidos (tabla pendiente de definir, ver README) */
 export const usePedidos = () => usePersisted<PedidoWeb[]>('delicias.pedidos', []);
 
+/** Trabajador dado de baja: su password_hash empieza con "!" (no puede iniciar sesión, conserva su historial). */
+export const deBaja = (t: { password_hash?: string }) => !!t.password_hash?.startsWith('!');
+
 /** GET/POST /api/trabajadores — incluye password_hash solo en modo demo. */
 export const useTrabajadores = () => usePersisted<TrabajadorFila[]>('delicias.trabajadores', trabajadoresBase);
 

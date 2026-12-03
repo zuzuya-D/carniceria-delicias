@@ -24,6 +24,8 @@ const TRAZOS = {
   flechaAbajo: <path d="m6 9 6 6 6-6" />,
   mas: <path d="M12 5v14M5 12h14" />,
   menos: <path d="M5 12h14" />,
+  descargar: <><path d="M12 3v12M7 10l5 5 5-5" /><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></>,
+  bloquear: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   imagen: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-9 9" /></>,
 };
 export type NombreIcono = keyof typeof TRAZOS;

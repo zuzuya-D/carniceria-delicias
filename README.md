@@ -80,10 +80,22 @@ Para volver a los datos iniciales, borra el almacenamiento del sitio en el naveg
   con dirección, Efectivo o Yape; valida stock del local elegido. El mayorista ve `precio_mayor_kg`.
 - `/contacto`: locales y medios de pago.
 
-**Panel administrador (`/admin`, tema oscuro)**: Panel de Control, Ventas, Pedidos, Inventario, Compras
-(compra de ganado + proceso de camal y costo por kilo), Reportes (ingresos vs. egresos por semana, margen
-bruto, exportar CSV), Usuarios y Permisos, Configuración (venta online, delivery, Yape, efectivo, tiempo
-máximo de preparación; se aplican al carrito de inmediato).
+**Panel administrador (`/admin`, tema oscuro)**: Panel de Control, Ventas, Pedidos, Inventario, Productos y
+Precios, Compras (compra de ganado + proceso de camal y costo por kilo), Reportes, Usuarios y Permisos,
+Configuración (venta online, delivery, Yape, efectivo, tiempo máximo de preparación).
+
+- **Períodos Semanal / Mensual / Anual** en Panel de Control, Ventas, Reportes y Ventas por empleado.
+  Semanal = últimos 7 días, Mensual = últimos 30 días, Anual = los 12 meses calendario hasta hoy.
+  Reportes agrupa ingresos vs. egresos por día, por semana o por mes según el período.
+- **Descarga en Excel (.xlsx)**, con encabezados y varias hojas (generado en el navegador, `src/lib/excel.ts`):
+  Panel de Control (resumen, ventas por día/mes, productos más vendidos, stock crítico, ventas por empleado,
+  ventas), Ventas (resumen con filtros, ventas y detalle), Reportes (resumen, ingresos vs egresos, ventas por
+  empleado, compras de ganado, ventas y detalle), Usuarios (empleados, ventas por empleado y ventas) y un
+  Excel individual con las ventas de cada empleado.
+- **Usuarios y Permisos**: crear trabajadores, **dar de baja** (ya no puede iniciar sesión, conserva sus
+  ventas; se le cierra la sesión si estaba conectado), **reactivar** con una contraseña nueva y **eliminar**
+  solo a quien nunca registró ventas. No se puede actuar sobre uno mismo ni dejar el sistema sin un
+  administrador activo.
 
 **Acceso a los paneles:** `src/middleware.ts` bloquea `/admin` y `/operario` en el servidor. Sin sesión de
 personal te lleva a `/login` (con opción de iniciar sesión o registrarte) y, si el rol no tiene permiso, a su
@@ -158,7 +170,10 @@ hoy el frontend resuelve con datos que solo viven en `localStorage`:
 - **Ocultar productos**: como no hay columna `activo` en `producto`, un producto con ventas no se puede quitar
   de la tienda (solo eliminar los que nunca se vendieron). Para "dar de baja" sin perder el historial haría
   falta esa columna.
-- **Usuarios**: no se pueden editar ni desactivar trabajadores (no hay campo `activo`); solo crear.
+- **Baja de trabajadores**: como `trabajador` no tiene columna `activo` y `venta.id_trabajador` impide borrar a
+  quien ya vendió, la baja se marca anulando su contraseña (`password_hash` empieza con `!`). Con el backend
+  conviene agregar `activo BOOLEAN` (o `fecha_baja`) y validar en el login. Tampoco se pueden editar los
+  datos de un trabajador todavía.
 - **Permisos**: la matriz de permisos por rol está fija en `src/lib/permissions.ts`; el backend debe
   validarla también en cada endpoint (middleware JWT + rol).
 - **Fotos de productos**: la tabla `producto` no tiene columna de imagen. Hoy se suben desde
@@ -166,4 +181,5 @@ hoy el frontend resuelve con datos que solo viven en `localStorage`:
   archivo a Supabase Storage y agregar una columna (por ejemplo `imagen_url`) o una tabla aparte.
 - **Precios editados**: se guardan en el navegador (`delicias.productos`), así que solo los ve quien los
   cambió en ese mismo navegador. Con la base de datos real se actualizará `producto` y lo verán todos.
-- Los precios, el stock y las ventas son **datos de ejemplo**, no los reales del negocio.
+- Los precios, el stock y las ventas son **datos de ejemplo** (12 meses de ventas y compras generadas), no los
+  reales del negocio.
